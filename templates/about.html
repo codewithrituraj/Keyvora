@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+
+{% block content %}
+<article class="prose-page">
+  <h1>{{ page.h1 }}</h1>
+  <p class="hero-subtitle">{{ page.subtitle }}</p>
+
+  <section>
+    <h2>Built for Focus and Zero Keystroke Latency</h2>
+    <p>
+      Keyvora is a minimal typing speed test inspired by Monkeytype. The entire typing
+      engine runs locally in your browser so every keystroke registers instantaneously
+      without waiting on network round-trips.
+    </p>
+  </section>
+
+  <section>
+    <h2>Three Curated Skill Levels + Custom Text</h2>
+    <ul>
+      <li><strong>Beginner:</strong> 500+ short, everyday lowercase words (2–5 letters).</li>
+      <li><strong>Learner:</strong> 500+ medium words (4–8 letters) with occasional capitals, commas, and full stops.</li>
+      <li><strong>Master:</strong> 500+ longer, uncommon words with full punctuation, numbers, and mixed capitalization.</li>
+      <li><strong>Custom text:</strong> Paste any passage, article, or notes to practice what matters most to you.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Privacy-First Personal Bests</h2>
+    <p>
+      No account or login is required. Your preferred theme, last selected duration,
+      and personal best WPM for each level and duration combination are stored locally
+      in your browser.
+    </p>
+    <p><a href="/" class="primary-btn inline-btn">Start a Typing Test</a></p>
+  </section>
+</article>
+{% endblock %}

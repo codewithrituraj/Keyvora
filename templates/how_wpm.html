@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block content %}
+<article class="prose-page">
+  <h1>{{ page.h1 }}</h1>
+  <p class="hero-subtitle">{{ page.subtitle }}</p>
+
+  <section>
+    <h2>Net WPM (Words Per Minute)</h2>
+    <p>
+      Standard typing tests define one "word" as 5 characters (including spaces in
+      correctly typed words). Keyvora computes Net WPM as:
+    </p>
+    <pre class="formula-box">WPM = (Correct Characters / 5) / Elapsed Minutes</pre>
+  </section>
+
+  <section>
+    <h2>Raw WPM</h2>
+    <p>
+      Raw WPM measures your total typing output regardless of errors, counting all
+      typed characters (correct, incorrect, and extra):
+    </p>
+    <pre class="formula-box">Raw WPM = (All Typed Characters / 5) / Elapsed Minutes</pre>
+  </section>
+
+  <section>
+    <h2>Accuracy &amp; Consistency</h2>
+    <p>
+      <strong>Accuracy</strong> is the percentage of keystrokes that matched the target
+      character: <code>(Correct Keystrokes / Total Keystrokes) × 100</code>.
+    </p>
+    <p>
+      <strong>Consistency</strong> reflects how steady your typing speed remained across
+      the session, derived from the coefficient of variation of your per-second WPM
+      samples.
+    </p>
+    <p><a href="/typing-test" class="primary-btn inline-btn">Test Your WPM Now</a></p>
+  </section>
+</article>
+{% endblock %}

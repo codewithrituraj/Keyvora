@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ page.title }}</title>
+  <meta name="description" content="{{ page.description }}">
+  <link rel="canonical" href="{{ canonical_url }}">
+  <link rel="icon" type="image/svg+xml" href="/static/img/favicon.svg">
+
+  <!-- Open Graph -->
+  <meta property="og:title" content="{{ page.title }}">
+  <meta property="og:description" content="{{ page.description }}">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="{{ canonical_url }}">
+  <meta property="og:site_name" content="Keyvora">
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="{{ page.title }}">
+  <meta name="twitter:description" content="{{ page.description }}">
+
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("keyvora_theme");
+        if (saved === "light" || saved === "dark") {
+          document.documentElement.setAttribute("data-theme", saved);
+        }
+      } catch (e) {}
+    })();
+  </script>
+
+  <link rel="stylesheet" href="/static/css/style.css">
+  <script type="application/ld+json">{{ json_ld | safe }}</script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+
+  <header class="site-header" id="site-header">
+    <div class="container header-inner">
+      <a href="/" class="brand" aria-label="Keyvora Home">
+        <span class="brand-mark" aria-hidden="true">K</span>
+        <span class="brand-name">keyvora</span>
+      </a>
+      <nav class="main-nav" aria-label="Primary Navigation">
+        <a href="/" class="nav-link {% if page.is_test_page %}is-active{% endif %}">Test</a>
+        <a href="/about" class="nav-link {% if page.path == '/about' %}is-active{% endif %}">About</a>
+        <button type="button" id="theme-toggle" class="theme-btn" aria-label="Toggle color theme" title="Toggle theme">
+          <span class="theme-icon-dark" aria-hidden="true">☀</span>
+          <span class="theme-icon-light" aria-hidden="true">☾</span>
+          <span class="theme-label">Theme</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content" class="container main-content">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer" id="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-links" aria-label="Typing test modes and guides">
+        {% for href, label in internal_links %}
+          <a href="{{ href }}" class="footer-link">{{ label }}</a>
+        {% endfor %}
+      </div>
+      <p class="footer-meta">Keyvora — Zero-latency client-side typing speed test.</p>
+    </div>
+  </footer>
+
+  <script src="/static/js/theme.js" defer></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

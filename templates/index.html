@@ -1,0 +1,192 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="hero-intro" id="hero-intro">
+  <h1>{{ page.h1 }}</h1>
+  <p class="hero-subtitle">{{ page.subtitle }}</p>
+</section>
+
+<section
+  class="test-shell"
+  id="typing-app"
+  data-default-level="{{ page.default_level }}"
+  data-default-duration="{{ page.default_duration }}"
+  data-custom-mode="{{ 'true' if page.custom_mode else 'false' }}"
+  data-route-locked="{{ 'true' if page.path != '/' and page.path != '/typing-test' else 'false' }}"
+>
+  <!-- Mode & Timer Configuration Bar -->
+  <div class="config-bar" id="config-bar" role="region" aria-label="Test configuration">
+    <div class="config-group" role="group" aria-label="Difficulty level">
+      <button type="button" class="pill-btn level-btn" data-level="beginner">Beginner</button>
+      <button type="button" class="pill-btn level-btn" data-level="learner">Learner</button>
+      <button type="button" class="pill-btn level-btn" data-level="master">Master</button>
+      <button type="button" class="pill-btn level-btn" data-level="custom">Custom text</button>
+    </div>
+
+    <div class="config-divider" aria-hidden="true"></div>
+
+    <div class="config-group timer-group" role="group" aria-label="Test duration">
+      {% for d in durations %}
+        <button type="button" class="pill-btn timer-btn" data-duration="{{ d.seconds }}">{{ d.label }}</button>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Custom Text Input Panel -->
+  <div class="custom-panel hidden" id="custom-panel">
+    <label for="custom-textarea" class="custom-label">
+      Paste or type your custom passage (max 10,000 characters):
+    </label>
+    <textarea
+      id="custom-textarea"
+      class="custom-textarea"
+      rows="4"
+      maxlength="10000"
+      placeholder="Paste any paragraph, code snippet, or study notes here..."
+    ></textarea>
+    <div class="custom-actions">
+      <span id="custom-char-count" class="custom-count">0 / 10,000 chars</span>
+      <button type="button" id="apply-custom-btn" class="primary-btn">Start Custom Test</button>
+    </div>
+  </div>
+
+  <!-- Live Typing Area -->
+  <div class="typing-stage" id="typing-stage">
+    <div class="live-stats" id="live-stats" aria-live="polite">
+      <div class="stat-pill">
+        <span class="stat-label">WPM</span>
+        <span class="stat-value" id="live-wpm">0</span>
+      </div>
+      <div class="stat-pill">
+        <span class="stat-label">ACC</span>
+        <span class="stat-value" id="live-acc">100%</span>
+      </div>
+      <div class="stat-pill stat-timer">
+        <span class="stat-label">TIME</span>
+        <span class="stat-value" id="live-timer">{{ page.default_duration }}s</span>
+      </div>
+      <div class="stat-pill stat-pb" id="pb-indicator" title="Personal best for this level and duration">
+        <span class="stat-label">PB</span>
+        <span class="stat-value" id="live-pb">—</span>
+      </div>
+    </div>
+
+    <div
+      class="words-viewport"
+      id="words-viewport"
+      tabindex="0"
+      role="application"
+      aria-label="Typing test area. Click or press any key to start typing."
+    >
+      <input
+        type="text"
+        id="mobile-input"
+        class="mobile-input"
+        autocomplete="off"
+        autocorrect="off"
+        autocapitalize="off"
+        spellcheck="false"
+        aria-label="Mobile typing input"
+      >
+      <div class="words-track" id="words-track">
+        <div class="caret" id="caret" aria-hidden="true"></div>
+        <div class="words-list" id="words-list"></div>
+      </div>
+
+      <div class="focus-overlay hidden" id="focus-overlay">
+        <span class="focus-msg-desktop">Click here or just start typing</span>
+        <span class="focus-msg-mobile">Tap to start typing</span>
+      </div>
+    </div>
+
+    <div class="test-controls" id="test-controls">
+      <button type="button" id="restart-btn" class="icon-btn" aria-label="Restart test">
+        ↻ Restart
+      </button>
+      <span class="shortcut-hint">
+        <kbd>Tab</kbd> + <kbd>Enter</kbd> restart · <kbd>Esc</kbd> reset
+      </span>
+    </div>
+  </div>
+
+  <!-- Results Screen -->
+  <section class="results-panel hidden" id="results-panel" aria-label="Test results">
+    <div class="results-header">
+      <div>
+        <h2 class="results-title">Test Complete</h2>
+        <p class="results-meta" id="results-meta">Beginner · 60s</p>
+      </div>
+      <div class="pb-badge hidden" id="pb-badge">★ New personal best!</div>
+    </div>
+
+    <div class="results-grid">
+      <div class="result-card result-primary">
+        <span class="result-label">WPM</span>
+        <span class="result-num" id="res-wpm">0</span>
+      </div>
+      <div class="result-card">
+        <span class="result-label">Raw WPM</span>
+        <span class="result-num" id="res-raw-wpm">0</span>
+      </div>
+      <div class="result-card">
+        <span class="result-label">Accuracy</span>
+        <span class="result-num" id="res-acc">0%</span>
+      </div>
+      <div class="result-card">
+        <span class="result-label">Consistency</span>
+        <span class="result-num" id="res-consistency">0%</span>
+      </div>
+    </div>
+
+    <div class="results-chars" id="res-chars">
+      <span>Characters:</span>
+      <strong><span id="res-correct">0</span> correct</strong> /
+      <strong class="err-text"><span id="res-incorrect">0</span> incorrect</strong> /
+      <strong class="err-text"><span id="res-extra">0</span> extra</strong> /
+      <span><span id="res-missed">0</span> missed</span>
+    </div>
+
+    <div class="chart-wrap">
+      <canvas id="wpm-chart" width="800" height="220" aria-label="WPM over time chart"></canvas>
+    </div>
+
+    <div class="results-actions">
+      <button type="button" id="res-restart-btn" class="primary-btn">Restart</button>
+      <button type="button" id="res-next-btn" class="secondary-btn">Next test</button>
+      <button type="button" id="res-copy-btn" class="secondary-btn">Copy result</button>
+    </div>
+  </section>
+</section>
+
+{% if page.guide_heading or page.faqs %}
+<section class="seo-content" id="seo-content">
+  {% if page.guide_heading %}
+  <article class="guide-block">
+    <h2>{{ page.guide_heading }}</h2>
+    {% for para in page.guide_paragraphs %}
+      <p>{{ para }}</p>
+    {% endfor %}
+  </article>
+  {% endif %}
+
+  {% if page.faqs %}
+  <section class="faq-block" aria-label="Frequently Asked Questions">
+    <h2>Frequently Asked Questions</h2>
+    <div class="faq-list">
+      {% for faq in page.faqs %}
+        <div class="faq-item">
+          <h3>{{ faq.question }}</h3>
+          <p>{{ faq.answer }}</p>
+        </div>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/chart.js" defer></script>
+<script src="/static/js/typing-engine.js" defer></script>
+{% endblock %}
