@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="progress-page" id="progress-page">
+  <div class="progress-header">
+    <div>
+      <h1>{{ page.h1 }}</h1>
+      <p class="hero-subtitle">{{ page.subtitle }}</p>
+    </div>
+    <div class="guest-banner hidden" id="progress-guest-banner">
+      <span>Sign in to keep this forever.</span>
+      <button type="button" class="primary-btn banner-btn" id="progress-signin-btn">Sign in</button>
+    </div>
+  </div>
+
+  <!-- RPG Summary Cards -->
+  <div class="results-grid progress-summary-grid">
+    <div class="result-card result-primary">
+      <span class="result-label">Player Level</span>
+      <span class="result-num" id="prog-level">1</span>
+      <div class="xp-progress-bar">
+        <div class="xp-progress-fill" id="prog-xp-fill" style="width: 0%"></div>
+      </div>
+      <span class="xp-subtext" id="prog-xp-text">0 / 100 XP</span>
+    </div>
+    <div class="result-card">
+      <span class="result-label">Daily Streak</span>
+      <span class="result-num" id="prog-streak">0d</span>
+    </div>
+    <div class="result-card">
+      <span class="result-label">Total Tests</span>
+      <span class="result-num" id="prog-total-tests">0</span>
+    </div>
+    <div class="result-card">
+      <span class="result-label">Time Typed</span>
+      <span class="result-num" id="prog-time-typed">0m</span>
+    </div>
+  </div>
+
+  <!-- WPM & Accuracy Timeline -->
+  <section class="progress-card">
+    <div class="card-header-row">
+      <h2>WPM &amp; Accuracy Timeline</h2>
+      <div class="granularity-group" role="group" aria-label="Timeline granularity">
+        <button type="button" class="pill-btn gran-btn is-active" data-gran="daily">Daily</button>
+        <button type="button" class="pill-btn gran-btn" data-gran="weekly">Weekly</button>
+        <button type="button" class="pill-btn gran-btn" data-gran="monthly">Monthly</button>
+      </div>
+    </div>
+    <div class="chart-wrap">
+      <canvas id="progress-timeline-chart" width="880" height="240" aria-label="Progress timeline chart"></canvas>
+    </div>
+  </section>
+
+  <!-- Activity Calendar Heatmap -->
+  <section class="progress-card">
+    <div class="card-header-row">
+      <h2>Practice Activity Calendar</h2>
+      <span class="xp-subtext">Last 16 weeks</span>
+    </div>
+    <div class="calendar-grid" id="activity-calendar" aria-label="Daily typing activity calendar"></div>
+  </section>
+
+  <!-- Cumulative Keyboard Heatmap -->
+  <section class="progress-card">
+    <div class="heatmap-header">
+      <h2>Cumulative Key Heatmap</h2>
+      <div class="heatmap-legend">
+        <span class="leg-item"><i class="leg-dot leg-green"></i>Mastered</span>
+        <span class="leg-item"><i class="leg-dot leg-yellow"></i>Slow</span>
+        <span class="leg-item"><i class="leg-dot leg-red"></i>Mistyped</span>
+        <span class="leg-item"><i class="leg-dot leg-gray"></i>Low data</span>
+      </div>
+    </div>
+    <div class="qwerty-board" id="cumulative-heatmap"></div>
+    <p class="heatmap-tooltip" id="cumulative-heatmap-tip">Hover or tap any key to inspect cumulative accuracy and speed.</p>
+  </section>
+
+  <!-- Personal Bests & Badges -->
+  <div class="two-col-grid">
+    <section class="progress-card">
+      <h2>Personal Bests</h2>
+      <div class="bests-grid" id="bests-grid">
+        <p class="xp-subtext">Complete a test to record your first personal best.</p>
+      </div>
+    </section>
+
+    <section class="progress-card">
+      <h2>Badges</h2>
+      <div class="badges-grid" id="badges-grid"></div>
+    </section>
+  </div>
+
+  <!-- Recent Tests -->
+  <section class="progress-card">
+    <h2>Recent Tests</h2>
+    <div class="table-wrap">
+      <table class="recent-table">
+        <thead>
+          <tr>
+            <th>Mode / Level</th>
+            <th>Duration</th>
+            <th>WPM</th>
+            <th>Accuracy</th>
+            <th>Symbol Acc</th>
+            <th>Date</th>
+          </tr>
+        </thead>
+        <tbody id="recent-tests-body">
+          <tr><td colspan="6" class="xp-subtext">No tests recorded yet.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Optional Recovery Email (logged-in users only) -->
+  <section class="progress-card hidden" id="recovery-email-card">
+    <h2>Account Settings</h2>
+    <form id="recovery-email-form" class="email-form">
+      <label for="recovery-email-input">Add an email for password recovery (optional):</label>
+      <div class="email-row">
+        <input type="email" id="recovery-email-input" placeholder="you@example.com" required>
+        <button type="submit" class="primary-btn">Save Email</button>
+      </div>
+      <p class="xp-subtext" id="recovery-email-status"></p>
+    </form>
+  </section>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/chart.js" defer></script>
+<script src="/static/js/heatmap.js" defer></script>
+<script src="/static/js/progress.js" defer></script>
+{% endblock %}

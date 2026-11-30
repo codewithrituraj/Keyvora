@@ -126,3 +126,151 @@ def test_seo_pages_and_sitemap(client: TestClient) -> None:
     not_found = client.get("/non-existent-page-xyz")
     assert not_found.status_code == 404
     assert "404" in not_found.text
+
+
+# ---------------------------------------------------------------------------
+# Part 2 Tests: Auth, RPG, Streak, Heatmap, Guest Merge & Developer Mode
+# ---------------------------------------------------------------------------
+
+
+def test_xp_and_streak_logic() -> None:
+    from app.rpg import calculate_xp_award, level_from_xp, update_streak
+
+    # Anti-farming: < 20 correct chars earns 0 XP
+    assert calculate_xp_award(80, 98, "master", 60, 10) == 0
+    # Master / Developer give more XP than Beginner
+    b_xp = calculate_xp_award(60, 95, "beginner", 60, 300)
+    m_xp = calculate_xp_award(60, 95, "master", 60, 300)
+    d_xp = calculate_xp_award(60, 95, "developer", 60, 300)
+    assert d_xp > m_xp > b_xp > 0
+    # Cap at 600 XP
+    assert calculate_xp_award(500, 100, "developer", 300, 2000) <= 600
+
+    lvl, floor_xp, next_xp = level_from_xp(150)
+    assert lvl == 2 and floor_xp == 100 and next_xp == 300
+
+    # Streak transitions
+    assert update_streak(0, None, "2026-11-30") == (1, "2026-11-30")
+    assert update_streak(3, "2026-11-30", "2026-11-30") == (3, "2026-11-30")
+    assert update_streak(3, "2026-11-29", "2026-11-30") == (4, "2026-11-30")
+    assert update_streak(5, "2026-11-25", "2026-11-30") == (1, "2026-11-30")
+
+
+def test_password_hashing() -> None:
+    from app.security import hash_password, verify_password
+
+    hashed = hash_password("s3cretPass!")
+    assert hashed != "s3cretPass!"
+    assert verify_password("s3cretPass!", hashed) is True
+    assert verify_password("wrong", hashed) is False
+
+
+def test_dev_snippets_all_languages(client: TestClient) -> None:
+    from app.config import ALLOWED_DEV_LANGUAGES
+    from app.dev_service import load_dev_snippets
+
+    for lang in ALLOWED_DEV_LANGUAGES:
+        assert len(load_dev_snippets(lang)) >= 30
+        res = client.get(f"/api/dev-snippets?language={lang}&count=10")
+        assert res.status_code == 200
+        assert len(res.json()["snippets"]) == 10
+
+
+def test_google_unconfigured_fallback(client: TestClient) -> None:
+    res = client.get("/auth/google/login", follow_redirects=False)
+    assert res.status_code == 302
+    assert "auth_error=google_not_configured" in res.headers["location"]
+
+
+def test_auth_signup_login_merge_and_progress(client: TestClient) -> None:
+    import uuid
+    from app.security import auth_rate_limiter
+
+    auth_rate_limiter.reset()
+    me = client.get("/api/me").json()
+    csrf = me["csrf_token"]
+    uname = f"typist_{uuid.uuid4().hex[:8]}"
+
+    # Missing CSRF rejected
+    bad_csrf = client.post(
+        "/auth/signup",
+        json={"username": uname, "password": "password123", "csrf_token": "wrong-token"},
+    )
+    assert bad_csrf.status_code == 403
+
+    # Signup succeeds
+    signup_res = client.post(
+        "/auth/signup",
+        json={"username": uname, "password": "password123", "csrf_token": csrf},
+    )
+    assert signup_res.status_code == 201
+    assert signup_res.json()["authenticated"] is True
+
+    # Guest merge (idempotent)
+    guest_payload = {
+        "results": [
+            {
+                "level": "developer",
+                "mode": "developer",
+                "language": "python",
+                "duration": 60,
+                "wpm": 72.0,
+                "raw_wpm": 76.0,
+                "accuracy": 96.5,
+                "consistency": 89.0,
+                "symbol_accuracy": 92.0,
+                "correct_chars": 360,
+                "incorrect_chars": 12,
+                "extra_chars": 0,
+                "missed_chars": 0,
+                "key_stats": [{"key": "(", "attempts": 10, "mistakes": 1, "avg_ms": 145.0}],
+                "client_date": "2026-11-30",
+                "client_test_id": f"merge-{uuid.uuid4().hex}",
+            }
+        ],
+        "key_stats": [],
+    }
+    m1 = client.post("/api/auth/merge-guest", json=guest_payload)
+    assert m1.status_code == 200
+    assert m1.json()["merged_count"] == 1
+
+    # Repeat merge does not duplicate
+    m2 = client.post("/api/auth/merge-guest", json=guest_payload)
+    assert m2.status_code == 200
+    assert m2.json()["merged_count"] == 0
+
+    # Progress, heatmap, and profile reflect merged test
+    prog = client.get("/api/progress?granularity=daily").json()
+    assert prog["total_tests"] == 1
+    hm = client.get("/api/heatmap").json()
+    assert any(k["key"] == "(" for k in hm["keys"])
+    prof = client.get("/api/profile").json()
+    assert prof["xp"] > 0
+    unlocked_ids = {b["id"] for b in prof["badges"] if b["unlocked"]}
+    assert "first_test" in unlocked_ids
+    assert "dev_debut" in unlocked_ids
+
+    # Logout & login again
+    client.post("/auth/logout")
+    assert client.get("/api/me").json()["authenticated"] is False
+
+    csrf2 = client.get("/api/me").json()["csrf_token"]
+    login_res = client.post(
+        "/auth/login",
+        json={"username": uname, "password": "password123", "csrf_token": csrf2},
+    )
+    assert login_res.status_code == 200
+    assert login_res.json()["authenticated"] is True
+
+
+def test_new_seo_routes(client: TestClient) -> None:
+    for path in (
+        "/developer-typing-test",
+        "/python-typing-test",
+        "/javascript-typing-test",
+        "/cpp-typing-test",
+        "/progress",
+    ):
+        res = client.get(path)
+        assert res.status_code == 200
+        assert "<h1" in res.text

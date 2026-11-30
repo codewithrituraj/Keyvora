@@ -1,0 +1,292 @@
+"""XP, player level, daily streak, badge evaluation, and key-stat merging logic."""
+
+from datetime import date, datetime, timedelta, timezone
+from sqlalchemy.orm import Session
+
+from app.models import KeyStat, Result, ResultCreate, UserBadge, XPProfile
+
+LEVEL_XP_MULTIPLIERS: dict[str, float] = {
+    "beginner": 1.0,
+    "learner": 1.25,
+    "master": 1.6,
+    "developer": 1.75,
+    "custom": 0.9,
+}
+
+MIN_CHARS_FOR_XP = 20
+MAX_EFFECTIVE_WPM = 220.0
+MAX_XP_PER_TEST = 600
+
+BADGE_CATALOG: tuple[dict[str, str], ...] = (
+    {"id": "first_test", "name": "First Test", "desc": "Complete your first typing test"},
+    {"id": "ten_tests", "name": "10 Tests", "desc": "Complete 10 typing tests"},
+    {"id": "streak_7", "name": "7-Day Streak", "desc": "Practice 7 days in a row"},
+    {"id": "streak_30", "name": "30-Day Streak", "desc": "Practice 30 days in a row"},
+    {"id": "acc_95", "name": "95% Accuracy", "desc": "Finish a test with 95%+ accuracy"},
+    {"id": "wpm_40", "name": "40 WPM", "desc": "Reach 40+ WPM in a test"},
+    {"id": "wpm_60", "name": "60 WPM", "desc": "Reach 60+ WPM in a test"},
+    {"id": "wpm_80", "name": "80 WPM", "desc": "Reach 80+ WPM in a test"},
+    {"id": "wpm_100", "name": "100 WPM", "desc": "Reach 100+ WPM in a test"},
+    {"id": "master_cleared", "name": "Master Level Cleared", "desc": "Complete a Master level test"},
+    {"id": "marathon_300", "name": "Marathon", "desc": "Complete a 300-second (5-minute) test"},
+    {"id": "dev_debut", "name": "Developer Mode Debut", "desc": "Complete a Developer Mode test"},
+)
+
+
+def calculate_xp_award(
+    wpm: float,
+    accuracy: float,
+    level: str,
+    duration: int,
+    correct_chars: int,
+) -> int:
+    """
+    Calculate XP earned for a completed test.
+    Anti-farming: requires at least MIN_CHARS_FOR_XP correct characters and caps
+    effective WPM and per-test XP.
+    """
+    if correct_chars < MIN_CHARS_FOR_XP or wpm <= 0 or duration <= 0:
+        return 0
+    effective_wpm = min(float(wpm), MAX_EFFECTIVE_WPM)
+    acc_factor = max(0.2, min(1.0, float(accuracy) / 100.0))
+    dur_factor = max(0.5, float(duration) / 60.0)
+    mult = LEVEL_XP_MULTIPLIERS.get(level, 1.0)
+    xp = round(effective_wpm * acc_factor * dur_factor * 1.2 * mult)
+    return max(5, min(MAX_XP_PER_TEST, xp))
+
+
+def xp_threshold_for_level(player_level: int) -> int:
+    """Cumulative XP required to reach `player_level` (Level 1 = 0 XP)."""
+    if player_level <= 1:
+        return 0
+    return 100 * (player_level - 1) * player_level // 2
+
+
+def level_from_xp(xp: int) -> tuple[int, int, int]:
+    """Return (player_level, current_level_floor_xp, next_level_xp)."""
+    lvl = 1
+    while xp >= xp_threshold_for_level(lvl + 1):
+        lvl += 1
+    return lvl, xp_threshold_for_level(lvl), xp_threshold_for_level(lvl + 1)
+
+
+def update_streak(
+    current_streak: int,
+    last_active_date: str | None,
+    today_str: str,
+) -> tuple[int, str]:
+    """Compute updated daily streak given YYYY-MM-DD strings in user's local timezone."""
+    try:
+        today = date.fromisoformat(today_str)
+    except ValueError:
+        today = datetime.now(timezone.utc).date()
+        today_str = today.isoformat()
+
+    if not last_active_date:
+        return 1, today_str
+
+    try:
+        prev = date.fromisoformat(last_active_date)
+    except ValueError:
+        return 1, today_str
+
+    if prev == today:
+        return max(1, current_streak), today_str
+    if prev == today - timedelta(days=1):
+        return max(1, current_streak) + 1, today_str
+    if prev > today:
+        # Clock skew guard: keep existing streak if recorded date is ahead
+        return max(1, current_streak), last_active_date
+    return 1, today_str
+
+
+def evaluate_badges(
+    total_tests: int,
+    streak: int,
+    wpm: float,
+    accuracy: float,
+    level: str,
+    mode: str,
+    duration: int,
+    correct_chars: int,
+) -> list[str]:
+    """Return all badge IDs earned based on this test and cumulative stats."""
+    earned: list[str] = []
+    if total_tests >= 1:
+        earned.append("first_test")
+    if total_tests >= 10:
+        earned.append("ten_tests")
+    if streak >= 7:
+        earned.append("streak_7")
+    if streak >= 30:
+        earned.append("streak_30")
+
+    if correct_chars >= MIN_CHARS_FOR_XP:
+        if accuracy >= 95.0:
+            earned.append("acc_95")
+        if wpm >= 40.0:
+            earned.append("wpm_40")
+        if wpm >= 60.0:
+            earned.append("wpm_60")
+        if wpm >= 80.0:
+            earned.append("wpm_80")
+        if wpm >= 100.0:
+            earned.append("wpm_100")
+
+    if level == "master" and correct_chars >= MIN_CHARS_FOR_XP:
+        earned.append("master_cleared")
+    if duration >= 300 and correct_chars >= MIN_CHARS_FOR_XP:
+        earned.append("marathon_300")
+    if mode == "developer" and correct_chars >= MIN_CHARS_FOR_XP:
+        earned.append("dev_debut")
+    return earned
+
+
+def merge_key_stats_for_user(db: Session, user_id: int, items: list) -> None:
+    """Merge per-key attempts, mistakes, and weighted avg_ms into `key_stats`."""
+    for item in items:
+        key = item.key
+        existing = (
+            db.query(KeyStat)
+            .filter(KeyStat.user_id == user_id, KeyStat.key == key)
+            .first()
+        )
+        if existing is None:
+            db.add(
+                KeyStat(
+                    user_id=user_id,
+                    key=key,
+                    attempts=item.attempts,
+                    mistakes=item.mistakes,
+                    avg_ms=round(item.avg_ms, 2),
+                )
+            )
+        else:
+            total_attempts = existing.attempts + item.attempts
+            if total_attempts > 0:
+                weighted_ms = (
+                    (existing.avg_ms * existing.attempts)
+                    + (item.avg_ms * item.attempts)
+                ) / total_attempts
+            else:
+                weighted_ms = existing.avg_ms
+            existing.attempts = total_attempts
+            existing.mistakes += item.mistakes
+            existing.avg_ms = round(weighted_ms, 2)
+
+
+def record_user_result(
+    db: Session,
+    user_id: int | None,
+    payload: ResultCreate,
+) -> tuple[Result, int, int, int, int, list[str]]:
+    """
+    Persist a typing result, and if `user_id` is set, update XP, streak,
+    cumulative key stats, and unlocked badges.
+    Returns (Result, xp_gained, xp_total, player_level, streak, new_badges).
+    """
+    if user_id is not None and payload.client_test_id:
+        dup = (
+            db.query(Result)
+            .filter(
+                Result.user_id == user_id,
+                Result.client_test_id == payload.client_test_id,
+            )
+            .first()
+        )
+        if dup is not None:
+            prof = db.query(XPProfile).filter(XPProfile.user_id == user_id).first()
+            return (
+                dup,
+                0,
+                prof.xp if prof else 0,
+                prof.level if prof else 1,
+                prof.streak if prof else 0,
+                [],
+            )
+
+    created_dt = datetime.now(timezone.utc)
+    if payload.created_at:
+        try:
+            created_dt = datetime.fromisoformat(payload.created_at.replace("Z", "+00:00"))
+        except ValueError:
+            pass
+
+    record = Result(
+        user_id=user_id,
+        level=payload.level,
+        mode=payload.mode,
+        language=payload.language,
+        duration=payload.duration,
+        wpm=payload.wpm,
+        raw_wpm=payload.raw_wpm,
+        accuracy=payload.accuracy,
+        consistency=payload.consistency,
+        symbol_accuracy=payload.symbol_accuracy,
+        correct_chars=payload.correct_chars,
+        incorrect_chars=payload.incorrect_chars,
+        extra_chars=payload.extra_chars,
+        missed_chars=payload.missed_chars,
+        client_test_id=payload.client_test_id,
+        created_at=created_dt,
+    )
+    db.add(record)
+    db.flush()
+
+    if user_id is None:
+        xp_gained = calculate_xp_award(
+            payload.wpm, payload.accuracy, payload.level, payload.duration, payload.correct_chars
+        )
+        db.commit()
+        db.refresh(record)
+        return record, xp_gained, xp_gained, 1, 1, []
+
+    # Merge key stats
+    if payload.key_stats:
+        merge_key_stats_for_user(db, user_id, payload.key_stats)
+
+    # Update XP & streak
+    profile = db.query(XPProfile).filter(XPProfile.user_id == user_id).first()
+    if profile is None:
+        profile = XPProfile(user_id=user_id, xp=0, level=1, streak=0, last_active_date=None)
+        db.add(profile)
+        db.flush()
+
+    xp_gained = calculate_xp_award(
+        payload.wpm, payload.accuracy, payload.level, payload.duration, payload.correct_chars
+    )
+    profile.xp += xp_gained
+    new_lvl, _, _ = level_from_xp(profile.xp)
+    profile.level = new_lvl
+
+    today_str = payload.client_date or created_dt.date().isoformat()
+    new_streak, active_date = update_streak(profile.streak, profile.last_active_date, today_str)
+    profile.streak = new_streak
+    profile.last_active_date = active_date
+
+    # Evaluate badges
+    total_tests = db.query(Result).filter(Result.user_id == user_id).count()
+    candidate_badges = evaluate_badges(
+        total_tests=total_tests,
+        streak=profile.streak,
+        wpm=payload.wpm,
+        accuracy=payload.accuracy,
+        level=payload.level,
+        mode=payload.mode,
+        duration=payload.duration,
+        correct_chars=payload.correct_chars,
+    )
+    existing_badges = {
+        b.badge_id
+        for b in db.query(UserBadge).filter(UserBadge.user_id == user_id).all()
+    }
+    new_badges: list[str] = []
+    for bid in candidate_badges:
+        if bid not in existing_badges:
+            db.add(UserBadge(user_id=user_id, badge_id=bid))
+            existing_badges.add(bid)
+            new_badges.append(bid)
+
+    db.commit()
+    db.refresh(record)
+    return record, xp_gained, profile.xp, profile.level, profile.streak, new_badges

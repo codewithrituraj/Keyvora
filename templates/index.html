@@ -11,6 +11,7 @@
   id="typing-app"
   data-default-level="{{ page.default_level }}"
   data-default-duration="{{ page.default_duration }}"
+  data-default-language="{{ page.default_language }}"
   data-custom-mode="{{ 'true' if page.custom_mode else 'false' }}"
   data-route-locked="{{ 'true' if page.path != '/' and page.path != '/typing-test' else 'false' }}"
 >
@@ -20,6 +21,7 @@
       <button type="button" class="pill-btn level-btn" data-level="beginner">Beginner</button>
       <button type="button" class="pill-btn level-btn" data-level="learner">Learner</button>
       <button type="button" class="pill-btn level-btn" data-level="master">Master</button>
+      <button type="button" class="pill-btn level-btn" data-level="developer">Developer</button>
       <button type="button" class="pill-btn level-btn" data-level="custom">Custom text</button>
     </div>
 
@@ -30,6 +32,14 @@
         <button type="button" class="pill-btn timer-btn" data-duration="{{ d.seconds }}">{{ d.label }}</button>
       {% endfor %}
     </div>
+  </div>
+
+  <!-- Developer Language Selector -->
+  <div class="dev-lang-bar hidden" id="dev-lang-bar" role="group" aria-label="Developer language">
+    <span class="dev-lang-label">Language:</span>
+    {% for lang in dev_languages %}
+      <button type="button" class="pill-btn dev-lang-btn" data-lang="{{ lang.id }}">{{ lang.label }}</button>
+    {% endfor %}
   </div>
 
   <!-- Custom Text Input Panel -->
@@ -116,7 +126,10 @@
         <h2 class="results-title">Test Complete</h2>
         <p class="results-meta" id="results-meta">Beginner · 60s</p>
       </div>
-      <div class="pb-badge hidden" id="pb-badge">★ New personal best!</div>
+      <div class="results-badges-right">
+        <div class="xp-gain-pill hidden" id="xp-gain-pill">+0 XP</div>
+        <div class="pb-badge hidden" id="pb-badge">★ New personal best!</div>
+      </div>
     </div>
 
     <div class="results-grid">
@@ -136,6 +149,10 @@
         <span class="result-label">Consistency</span>
         <span class="result-num" id="res-consistency">0%</span>
       </div>
+      <div class="result-card hidden" id="res-symbol-card">
+        <span class="result-label">Symbol Acc</span>
+        <span class="result-num" id="res-symbol-acc">—</span>
+      </div>
     </div>
 
     <div class="results-chars" id="res-chars">
@@ -148,6 +165,27 @@
 
     <div class="chart-wrap">
       <canvas id="wpm-chart" width="800" height="220" aria-label="WPM over time chart"></canvas>
+    </div>
+
+    <!-- Live Typing Heatmap -->
+    <div class="heatmap-section" id="results-heatmap-wrap">
+      <div class="heatmap-header">
+        <h3 class="heatmap-title">Key Performance Heatmap</h3>
+        <div class="heatmap-legend">
+          <span class="leg-item"><i class="leg-dot leg-green"></i>Mastered</span>
+          <span class="leg-item"><i class="leg-dot leg-yellow"></i>Slow</span>
+          <span class="leg-item"><i class="leg-dot leg-red"></i>Mistyped</span>
+          <span class="leg-item"><i class="leg-dot leg-gray"></i>Low data</span>
+        </div>
+      </div>
+      <div class="qwerty-board" id="results-heatmap" aria-label="Keyboard performance heatmap"></div>
+      <p class="heatmap-tooltip" id="results-heatmap-tip">Hover or tap any key to inspect accuracy and speed.</p>
+    </div>
+
+    <!-- Non-blocking Guest Sign-in Banner -->
+    <div class="guest-banner hidden" id="guest-save-banner">
+      <span>Sign in to save your progress across devices.</span>
+      <button type="button" class="secondary-btn banner-btn" id="banner-signin-btn">Sign in</button>
     </div>
 
     <div class="results-actions">
@@ -188,5 +226,6 @@
 
 {% block scripts %}
 <script src="/static/js/chart.js" defer></script>
+<script src="/static/js/heatmap.js" defer></script>
 <script src="/static/js/typing-engine.js" defer></script>
 {% endblock %}

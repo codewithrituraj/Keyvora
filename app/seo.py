@@ -24,6 +24,7 @@ class PageSEO:
     subtitle: str
     default_level: str = "beginner"
     default_duration: int = 60
+    default_language: str = "python"
     custom_mode: bool = False
     is_test_page: bool = True
     faqs: tuple[FAQItem, ...] = field(default_factory=tuple)
@@ -298,6 +299,109 @@ PAGES: dict[str, PageSEO] = {
         subtitle="Transparent formulas for Net WPM, Raw WPM, Accuracy, and Consistency.",
         is_test_page=False,
     ),
+    "/developer-typing-test": PageSEO(
+        path="/developer-typing-test",
+        title="Developer Typing Test — Practice Code, Brackets & Symbols | Keyvora",
+        description=(
+            "Practice typing real code snippets in Python, JavaScript, Java, C++, SQL, "
+            "HTML/CSS, and Terminal commands. Track WPM, symbol accuracy, and key heatmaps."
+        ),
+        h1="Developer Typing Test",
+        subtitle="Real code snippets with brackets, quotes, indentation, and symbol accuracy.",
+        default_level="developer",
+        default_duration=60,
+        default_language="python",
+        faqs=(
+            FAQItem(
+                question="What languages are supported in Developer Mode?",
+                answer=(
+                    "Keyvora Developer Mode supports Python, JavaScript, Java, C++, SQL, "
+                    "HTML/CSS, and Terminal & Git commands."
+                ),
+            ),
+            FAQItem(
+                question="How does symbol accuracy work?",
+                answer=(
+                    "Symbol accuracy measures your accuracy specifically on non-alphanumeric "
+                    "characters such as brackets, quotes, semicolons, and operators."
+                ),
+            ),
+            COMMON_TEST_FAQS[2],
+        ),
+        guide_heading="Build Muscle Memory for Code & Symbols",
+        guide_paragraphs=(
+            "Coding speed depends heavily on clean reaches for brackets, quotes, operators, "
+            "and indentation. Use Tab for indentation and Enter for newlines.",
+        ),
+    ),
+    "/python-typing-test": PageSEO(
+        path="/python-typing-test",
+        title="Python Typing Test — Practice Python Syntax & Indentation | Keyvora",
+        description=(
+            "Improve your Python coding speed with realistic snippets, list comprehensions, "
+            "type hints, and indentation practice on Keyvora."
+        ),
+        h1="Python Typing Test",
+        subtitle="Practice Python functions, comprehensions, type hints, and indentation.",
+        default_level="developer",
+        default_duration=60,
+        default_language="python",
+        faqs=COMMON_TEST_FAQS,
+        guide_heading="Faster Python Coding Through Muscle Memory",
+        guide_paragraphs=(
+            "Sharpen your accuracy on colons, underscores, brackets, and 4-space indentation "
+            "with realistic Python snippets.",
+        ),
+    ),
+    "/javascript-typing-test": PageSEO(
+        path="/javascript-typing-test",
+        title="JavaScript Typing Test — Arrow Functions, Async & Braces | Keyvora",
+        description=(
+            "Practice typing modern JavaScript snippets including arrow functions, async/await, "
+            "destructuring, and template literals on Keyvora."
+        ),
+        h1="JavaScript Typing Test",
+        subtitle="Practice modern JS syntax: arrow functions, async/await, and destructuring.",
+        default_level="developer",
+        default_duration=60,
+        default_language="javascript",
+        faqs=COMMON_TEST_FAQS,
+        guide_heading="Master JavaScript Braces, Arrows, and Quotes",
+        guide_paragraphs=(
+            "JavaScript relies heavily on curly braces, parentheses, arrow operators (=>), "
+            "and template literals. Track your symbol accuracy after every run.",
+        ),
+    ),
+    "/cpp-typing-test": PageSEO(
+        path="/cpp-typing-test",
+        title="C++ Typing Test — Templates, Pointers & STL Syntax | Keyvora",
+        description=(
+            "Practice typing C++ code snippets with templates, namespaces, pointers, and "
+            "STL containers while tracking WPM and symbol accuracy."
+        ),
+        h1="C++ Typing Test",
+        subtitle="Practice C++ syntax: templates, scope resolution (::), pointers, and STL.",
+        default_level="developer",
+        default_duration=60,
+        default_language="cpp",
+        faqs=COMMON_TEST_FAQS,
+        guide_heading="Precision Typing for C++ Symbols",
+        guide_paragraphs=(
+            "Build speed on angle brackets, colons, semicolons, and pointer operators "
+            "without breaking your flow.",
+        ),
+    ),
+    "/progress": PageSEO(
+        path="/progress",
+        title="My Progress — WPM Timeline, Heatmap, Streaks & Badges | Keyvora",
+        description=(
+            "View your Keyvora typing speed timeline, personal bests, activity calendar, "
+            "cumulative QWERTY keyboard heatmap, XP level, and unlocked badges."
+        ),
+        h1="My Progress",
+        subtitle="Your WPM timeline, personal bests, keyboard heatmap, streak, and badges.",
+        is_test_page=False,
+    ),
 }
 
 INTERNAL_LINKS: tuple[tuple[str, str], ...] = (
@@ -305,8 +409,13 @@ INTERNAL_LINKS: tuple[tuple[str, str], ...] = (
     ("/beginner-typing-test", "Beginner Test"),
     ("/learner-typing-test", "Learner Test"),
     ("/master-typing-test", "Master Test"),
+    ("/developer-typing-test", "Developer Mode"),
+    ("/python-typing-test", "Python Test"),
+    ("/javascript-typing-test", "JavaScript Test"),
+    ("/cpp-typing-test", "C++ Test"),
     ("/5-minute-typing-test", "5-Minute Test"),
     ("/custom-text-typing-test", "Custom Text"),
+    ("/progress", "My Progress"),
     ("/how-wpm-is-calculated", "How WPM Works"),
     ("/about", "About"),
 )

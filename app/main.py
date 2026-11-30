@@ -6,16 +6,17 @@ from fastapi.exception_handlers import http_exception_handler
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
+from starlette.middleware.sessions import SessionMiddleware
 
-from app.config import STATIC_DIR
+from app.config import STATIC_DIR, settings
 from app.database import init_db
-from app.routes import api, pages
+from app.routes import api, auth, pages
 from app.seo import INTERNAL_LINKS, PageSEO
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    """Initialize optional SQLite tables on startup."""
+    """Initialize SQLite tables safely on startup without wiping existing data."""
     init_db()
     yield
 
@@ -23,13 +24,21 @@ async def lifespan(_app: FastAPI):
 app = FastAPI(
     title="Keyvora",
     description="Fast, minimal typing speed test inspired by Monkeytype.",
-    version="1.0.0",
+    version="2.0.0",
     lifespan=lifespan,
     docs_url="/api/docs",
     redoc_url=None,
 )
 
 app.add_middleware(GZipMiddleware, minimum_size=500)
+app.add_middleware(
+    SessionMiddleware,
+    secret_key=settings.secret_key,
+    session_cookie="keyvora_session",
+    same_site="lax",
+    https_only=settings.is_https,
+    max_age=60 * 60 * 24 * 30,
+)
 
 
 @app.middleware("http")
@@ -45,6 +54,7 @@ async def add_cache_and_security_headers(request: Request, call_next):
 
 
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+app.include_router(auth.router)
 app.include_router(api.router)
 app.include_router(pages.router)
 

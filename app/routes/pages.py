@@ -4,7 +4,13 @@ from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, PlainTextResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 
-from app.config import ALLOWED_DURATIONS, TEMPLATES_DIR, settings
+from app.config import (
+    ALLOWED_DEV_LANGUAGES,
+    ALLOWED_DURATIONS,
+    DEV_LANGUAGE_LABELS,
+    TEMPLATES_DIR,
+    settings,
+)
 from app.seo import (
     INTERNAL_LINKS,
     PAGES,
@@ -32,11 +38,16 @@ DURATION_OPTIONS: list[dict[str, object]] = [
     {"seconds": s, "label": format_duration_label(s)} for s in ALLOWED_DURATIONS
 ]
 
+DEV_LANGUAGE_OPTIONS: list[dict[str, str]] = [
+    {"id": lang, "label": DEV_LANGUAGE_LABELS[lang]}
+    for lang in ALLOWED_DEV_LANGUAGES
+]
+
 
 def _base_url(request: Request) -> str:
     """Resolve canonical base URL from settings or incoming request."""
-    if settings.keyvora_env == "production" and settings.keyvora_base_url:
-        return settings.keyvora_base_url.rstrip("/")
+    if settings.keyvora_env == "production" and settings.base_url:
+        return settings.base_url.rstrip("/")
     return str(request.base_url).rstrip("/")
 
 
@@ -54,7 +65,9 @@ def render_page(request: Request, page: PageSEO, template_name: str) -> HTMLResp
             "base_url": base_url,
             "json_ld": json_ld,
             "durations": DURATION_OPTIONS,
+            "dev_languages": DEV_LANGUAGE_OPTIONS,
             "internal_links": INTERNAL_LINKS,
+            "google_oauth_enabled": settings.google_oauth_enabled,
         },
     )
 
@@ -92,6 +105,31 @@ def five_minute_page(request: Request) -> HTMLResponse:
 @router.get("/custom-text-typing-test", response_class=HTMLResponse)
 def custom_text_page(request: Request) -> HTMLResponse:
     return render_page(request, PAGES["/custom-text-typing-test"], "index.html")
+
+
+@router.get("/developer-typing-test", response_class=HTMLResponse)
+def developer_page(request: Request) -> HTMLResponse:
+    return render_page(request, PAGES["/developer-typing-test"], "index.html")
+
+
+@router.get("/python-typing-test", response_class=HTMLResponse)
+def python_page(request: Request) -> HTMLResponse:
+    return render_page(request, PAGES["/python-typing-test"], "index.html")
+
+
+@router.get("/javascript-typing-test", response_class=HTMLResponse)
+def javascript_page(request: Request) -> HTMLResponse:
+    return render_page(request, PAGES["/javascript-typing-test"], "index.html")
+
+
+@router.get("/cpp-typing-test", response_class=HTMLResponse)
+def cpp_page(request: Request) -> HTMLResponse:
+    return render_page(request, PAGES["/cpp-typing-test"], "index.html")
+
+
+@router.get("/progress", response_class=HTMLResponse)
+def progress_page(request: Request) -> HTMLResponse:
+    return render_page(request, PAGES["/progress"], "progress.html")
 
 
 @router.get("/about", response_class=HTMLResponse)
