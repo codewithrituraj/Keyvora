@@ -176,7 +176,11 @@ def test_dev_snippets_all_languages(client: TestClient) -> None:
         assert len(res.json()["snippets"]) == 10
 
 
-def test_google_unconfigured_fallback(client: TestClient) -> None:
+def test_google_unconfigured_fallback(client: TestClient, monkeypatch) -> None:
+    from app.config import settings
+
+    monkeypatch.setattr(settings, "google_client_id", "")
+    monkeypatch.setattr(settings, "google_client_secret", "")
     res = client.get("/auth/google/login", follow_redirects=False)
     assert res.status_code == 302
     assert "auth_error=google_not_configured" in res.headers["location"]

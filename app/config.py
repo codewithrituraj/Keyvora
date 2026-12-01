@@ -52,7 +52,12 @@ class Settings(BaseSettings):
     base_url: str = os.getenv(
         "BASE_URL", os.getenv("KEYVORA_BASE_URL", "http://localhost:8000")
     )
-    keyvora_database_url: str = f"sqlite:///{BASE_DIR / 'keyvora.db'}"
+    keyvora_database_url: str = os.getenv(
+        "KEYVORA_DATABASE_URL",
+        "sqlite:////tmp/keyvora.db"
+        if os.getenv("VERCEL")
+        else f"sqlite:///{BASE_DIR / 'keyvora.db'}",
+    )
     keyvora_enable_db: bool = True
 
     secret_key: str = os.getenv(
