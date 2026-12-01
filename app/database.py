@@ -1,6 +1,7 @@
-"""SQLite / SQLAlchemy database setup for optional saved test results."""
+"""SQLite / PostgreSQL SQLAlchemy database setup for Keyvora."""
 
 from collections.abc import Generator
+from urllib.parse import quote
 from sqlalchemy import create_engine
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
@@ -11,9 +12,30 @@ class Base(DeclarativeBase):
     """Base declarative class for SQLAlchemy models."""
 
 
-db_url = settings.keyvora_database_url
-if db_url.startswith("postgres://"):
-    db_url = db_url.replace("postgres://", "postgresql://", 1)
+def _normalize_db_url(raw_url: str) -> str:
+    """Normalize Postgres scheme to psycopg3 and percent-encode unescaped '@' in password."""
+    url = raw_url.strip()
+    if url.startswith("postgres://"):
+        url = url.replace("postgres://", "postgresql+psycopg://", 1)
+    elif url.startswith("postgresql://"):
+        url = url.replace("postgresql://", "postgresql+psycopg://", 1)
+
+    if url.startswith("postgresql+psycopg://"):
+        scheme, rest = url.split("://", 1)
+        if "/" in rest:
+            authority, path_part = rest.split("/", 1)
+            path_suffix = "/" + path_part
+        else:
+            authority, path_suffix = rest, ""
+
+        if authority.count("@") > 1 and ":" in authority:
+            userinfo, hostport = authority.rsplit("@", 1)
+            user, password = userinfo.split(":", 1)
+            url = f"{scheme}://{user}:{quote(password, safe='')}@{hostport}{path_suffix}"
+    return url
+
+
+db_url = _normalize_db_url(settings.keyvora_database_url)
 
 connect_args = (
     {"check_same_thread": False}
