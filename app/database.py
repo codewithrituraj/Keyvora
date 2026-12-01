@@ -55,7 +55,10 @@ SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 def init_db() -> None:
     """Create database tables if database persistence is enabled."""
     if settings.keyvora_enable_db:
-        Base.metadata.create_all(bind=engine)
+        try:
+            Base.metadata.create_all(bind=engine)
+        except Exception as exc:
+            print(f"[Keyvora] Warning: could not initialize database on startup: {exc}")
 
 
 def get_db() -> Generator[Session | None, None, None]:
