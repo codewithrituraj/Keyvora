@@ -11,14 +11,18 @@ class Base(DeclarativeBase):
     """Base declarative class for SQLAlchemy models."""
 
 
+db_url = settings.keyvora_database_url
+if db_url.startswith("postgres://"):
+    db_url = db_url.replace("postgres://", "postgresql://", 1)
+
 connect_args = (
     {"check_same_thread": False}
-    if settings.keyvora_database_url.startswith("sqlite")
+    if db_url.startswith("sqlite")
     else {}
 )
 
 engine = create_engine(
-    settings.keyvora_database_url,
+    db_url,
     connect_args=connect_args,
     pool_pre_ping=True,
 )
