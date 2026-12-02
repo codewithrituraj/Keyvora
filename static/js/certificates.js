@@ -102,7 +102,19 @@
     }
 
     if (!lastResultId || lastDuration < 60) {
-      certWrap.classList.add("hidden");
+      var disabledBtn = document.createElement("button");
+      disabledBtn.type = "button";
+      disabledBtn.className = "secondary-btn cert-btn";
+      disabledBtn.disabled = true;
+      disabledBtn.title = "Certificates are available for tests of 60 seconds or longer.";
+      disabledBtn.textContent = "Get certificate";
+
+      var note = document.createElement("span");
+      note.className = "cert-guest-msg";
+      note.textContent = "Certificates are available for tests of 60 seconds or longer.";
+
+      certWrap.appendChild(disabledBtn);
+      certWrap.appendChild(note);
       return;
     }
 

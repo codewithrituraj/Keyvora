@@ -40,7 +40,7 @@ db_url = _normalize_db_url(settings.keyvora_database_url)
 connect_args = (
     {"check_same_thread": False}
     if db_url.startswith("sqlite")
-    else {}
+    else {"prepare_threshold": None}
 )
 
 engine = create_engine(

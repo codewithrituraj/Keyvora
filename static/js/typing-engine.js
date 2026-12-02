@@ -1,7 +1,7 @@
 (function () {
   "use strict";
 
-  var ALLOWED_DURATIONS = [60, 90, 120, 150, 180, 210, 240, 270, 300];
+  var ALLOWED_DURATIONS = [15, 30, 45, 60, 90, 120, 150, 180, 210, 240, 270, 300];
   var MAX_DURATION = 300;
   var MAX_CUSTOM_CHARS = 10000;
   var MAX_EXTRA_CHARS = 15;

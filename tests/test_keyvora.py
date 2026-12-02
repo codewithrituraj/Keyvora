@@ -78,12 +78,14 @@ def test_api_results_valid_and_rejects_above_300(client: TestClient) -> None:
         "extra_chars": 2,
         "missed_chars": 0,
     }
-    res = client.post("/api/results", json=valid_payload)
-    assert res.status_code == 201
-    assert res.json()["duration"] == 60
+    for valid_dur in (15, 30, 45, 60, 300):
+        ok_payload = {**valid_payload, "duration": valid_dur}
+        res = client.post("/api/results", json=ok_payload)
+        assert res.status_code == 201
+        assert res.json()["duration"] == valid_dur
 
-    # Reject > 300 seconds
-    for bad_duration in (301, 360, 600, 45):
+    # Reject unsupported durations and > 300 seconds
+    for bad_duration in (10, 20, 50, 301, 360, 600):
         bad_payload = {**valid_payload, "duration": bad_duration}
         bad_res = client.post("/api/results", json=bad_payload)
         assert bad_res.status_code == 422
@@ -547,5 +549,69 @@ def test_survival_validation_badges_and_guest_merge(client: TestClient) -> None:
         prof = client.get("/api/profile").json()
         unlocked = {b["id"] for b in prof["badges"] if b["unlocked"]}
         assert "survivor" in unlocked
+    finally:
+        db.close()
+
+
+def test_short_durations_xp_cap_consistency_and_certificate_rule(client: TestClient) -> None:
+    import uuid
+    from app.calculations import calculate_consistency
+    from app.database import SessionLocal
+    from app.rpg import SHORT_TEST_DAILY_XP_CAP, calculate_xp_award
+    from app.security import auth_rate_limiter
+
+    # Short-test consistency edge cases (1 sample or 2 samples)
+    assert calculate_consistency([65]) == 100.0
+    assert 0.0 <= calculate_consistency([50, 70]) < 100.0
+
+    # Proportional XP scaling across 15s < 30s < 45s < 60s
+    xp15 = calculate_xp_award(80, 96, "beginner", 15, 100)
+    xp30 = calculate_xp_award(80, 96, "beginner", 30, 200)
+    xp45 = calculate_xp_award(80, 96, "beginner", 45, 300)
+    xp60 = calculate_xp_award(80, 96, "beginner", 60, 400)
+    assert 0 < xp15 < xp30 < xp45 < xp60
+
+    db = SessionLocal()
+    try:
+        auth_rate_limiter.reset(db)
+        client.post("/auth/logout")
+        csrf = client.get("/api/me").json()["csrf_token"]
+        uname = f"short_{uuid.uuid4().hex[:8]}"
+        client.post(
+            "/auth/signup",
+            json={"username": uname, "password": "password123", "csrf_token": csrf},
+        )
+
+        # Submit multiple 15s tests and verify daily short-test XP cap holds
+        total_short_xp = 0
+        last_short_id = None
+        for i in range(6):
+            r = client.post(
+                "/api/results",
+                json={
+                    "level": "master",
+                    "mode": "standard",
+                    "duration": 15,
+                    "wpm": 140.0,
+                    "raw_wpm": 145.0,
+                    "accuracy": 99.0,
+                    "consistency": 92.0,
+                    "correct_chars": 175,
+                    "incorrect_chars": 2,
+                    "extra_chars": 0,
+                    "missed_chars": 0,
+                    "client_date": "2026-12-03",
+                    "client_test_id": f"s15-{i}-{uuid.uuid4().hex}",
+                },
+            )
+            assert r.status_code == 201
+            total_short_xp += r.json()["xp_gained"]
+            last_short_id = r.json()["id"]
+
+        assert total_short_xp <= SHORT_TEST_DAILY_XP_CAP
+
+        # Certificate rejected for < 60s tests
+        cert_short = client.post("/api/certificates", json={"result_id": last_short_id})
+        assert cert_short.status_code == 400
     finally:
         db.close()

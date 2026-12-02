@@ -16,6 +16,7 @@ LEVEL_XP_MULTIPLIERS: dict[str, float] = {
 MIN_CHARS_FOR_XP = 20
 MAX_EFFECTIVE_WPM = 220.0
 MAX_XP_PER_TEST = 600
+SHORT_TEST_DAILY_XP_CAP = 150
 
 BADGE_CATALOG: tuple[dict[str, str], ...] = (
     {"id": "first_test", "name": "First Test", "desc": "Complete your first typing test"},
@@ -51,7 +52,7 @@ def calculate_xp_award(
         return 0
     effective_wpm = min(float(wpm), MAX_EFFECTIVE_WPM)
     acc_factor = max(0.2, min(1.0, float(accuracy) / 100.0))
-    dur_factor = max(0.5, float(duration) / 60.0)
+    dur_factor = max(0.25, float(duration) / 60.0)
     mult = LEVEL_XP_MULTIPLIERS.get(level, 1.0)
     xp = round(effective_wpm * acc_factor * dur_factor * 1.2 * mult)
     return max(5, min(MAX_XP_PER_TEST, xp))
@@ -257,11 +258,29 @@ def record_user_result(
     xp_gained = calculate_xp_award(
         payload.wpm, payload.accuracy, payload.level, payload.duration, payload.correct_chars
     )
+    today_str = payload.client_date or created_dt.date().isoformat()
+    if payload.duration < 60 and xp_gained > 0:
+        window_start = created_dt - timedelta(hours=24)
+        prior_short = (
+            db.query(Result)
+            .filter(
+                Result.user_id == user_id,
+                Result.id != record.id,
+                Result.duration < 60,
+                Result.created_at >= window_start,
+            )
+            .all()
+        )
+        short_xp_today = sum(
+            calculate_xp_award(r.wpm, r.accuracy, r.level, r.duration, r.correct_chars)
+            for r in prior_short
+        )
+        xp_gained = min(xp_gained, max(0, SHORT_TEST_DAILY_XP_CAP - short_xp_today))
+
     profile.xp += xp_gained
     new_lvl, _, _ = level_from_xp(profile.xp)
     profile.level = new_lvl
 
-    today_str = payload.client_date or created_dt.date().isoformat()
     new_streak, active_date = update_streak(profile.streak, profile.last_active_date, today_str)
     profile.streak = new_streak
     profile.last_active_date = active_date

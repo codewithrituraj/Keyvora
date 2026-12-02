@@ -13,7 +13,20 @@ DEV_DATA_DIR = DATA_DIR / "dev"
 TEMPLATES_DIR = BASE_DIR / "templates"
 STATIC_DIR = BASE_DIR / "static"
 
-ALLOWED_DURATIONS: tuple[int, ...] = (60, 90, 120, 150, 180, 210, 240, 270, 300)
+ALLOWED_DURATIONS: tuple[int, ...] = (
+    15,
+    30,
+    45,
+    60,
+    90,
+    120,
+    150,
+    180,
+    210,
+    240,
+    270,
+    300,
+)
 MAX_DURATION_SECONDS: int = 300
 ALLOWED_LEVELS: tuple[str, ...] = ("beginner", "learner", "master")
 ALLOWED_RESULT_LEVELS: tuple[str, ...] = (

@@ -96,7 +96,7 @@
     }
     var effWpm = Math.min(payload.wpm, 220);
     var acc = Math.max(0.2, Math.min(1.0, payload.accuracy / 100));
-    var dur = Math.max(0.5, payload.duration / 60);
+    var dur = Math.max(0.25, payload.duration / 60);
     var mult = LEVEL_MULT[payload.level] || 1.0;
     var xp = Math.round(effWpm * acc * dur * 1.2 * mult);
     return Math.max(5, Math.min(600, xp));
@@ -137,11 +137,21 @@
     // Update RPG profile
     var rpg = readJson(KEYS.RPG, { xp: 0, level: 1, streak: 0, last_active_date: null });
     var xpGained = calcXpAward(payload);
+    var today = payload.client_date || localDateStr();
+    if (payload.duration < 60 && xpGained > 0) {
+      var shortXpToday = 0;
+      for (var i = 0; i < results.length - 1; i++) {
+        var r = results[i];
+        var rDay = r.client_date || (r.created_at ? String(r.created_at).slice(0, 10) : "");
+        if (rDay === today && r.duration < 60) {
+          shortXpToday += calcXpAward(r);
+        }
+      }
+      xpGained = Math.min(xpGained, Math.max(0, 150 - shortXpToday));
+    }
     rpg.xp += xpGained;
     var lvlInfo = levelFromXp(rpg.xp);
     rpg.level = lvlInfo.level;
-
-    var today = payload.client_date || localDateStr();
     if (!rpg.last_active_date) {
       rpg.streak = 1;
     } else if (rpg.last_active_date !== today) {

@@ -5,7 +5,7 @@ Keyvora is a fast, distraction-free typing speed test inspired by Monkeytype. It
 ## Features
 
 - **Zero-latency client-side typing engine**: Smooth animated caret, live WPM/accuracy/timer, backspace within current word, extra-character error highlighting, `Tab + Enter` restart, and `Esc` reset.
-- **Fixed timer presets (60s to 300s)**: `60, 90, 120, 150, 180, 210, 240, 270, 300` seconds (5 minutes max), remembered in `localStorage`.
+- **Fixed timer presets (15s to 300s)**: `15, 30, 45, 60, 90, 120, 150, 180, 210, 240, 270, 300` seconds (5 minutes max, `60s` default), remembered in `localStorage`.
 - **Skill Levels & Developer Mode**:
   - **Beginner**: 500+ short everyday lowercase words (2–5 letters).
   - **Learner**: 500+ medium words (4–8 letters) with occasional capitals, commas, and full stops.
