@@ -25,13 +25,8 @@ templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
 
 
 def format_duration_label(seconds: int) -> str:
-    """Format duration pill label, showing minutes for 90s+ (e.g. '120s · 2m')."""
-    if seconds <= 60:
-        return f"{seconds}s"
-    mins, rem = divmod(seconds, 60)
-    if rem == 0:
-        return f"{seconds}s · {mins}m"
-    return f"{seconds}s · {mins}m {rem}s"
+    """Format duration pill label in seconds (e.g. '15s', '60s', '300s')."""
+    return f"{seconds}s"
 
 
 DURATION_OPTIONS: list[dict[str, object]] = [
