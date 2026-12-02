@@ -18,7 +18,7 @@
     ctx.scale(dpr, dpr);
     ctx.clearRect(0, 0, width, height);
 
-    var accent = cssVar("--accent", "#e2b714");
+    var accent = cssVar("--accent", "#c6ff1a");
     var subtext = cssVar("--subtext", "#8b8e94");
     var border = cssVar("--border", "#3a3f47");
     var textCol = cssVar("--text", "#e2e2dc");

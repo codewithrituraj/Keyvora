@@ -20,6 +20,10 @@
   <meta name="twitter:title" content="{{ page.title }}">
   <meta name="twitter:description" content="{{ page.description }}">
 
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+
   <script>
     (function () {
       try {
@@ -31,50 +35,71 @@
     })();
   </script>
 
-  <link rel="stylesheet" href="/static/css/style.css">
+  <link rel="stylesheet" href="/static/css/tokens.css?v=3">
+  <link rel="stylesheet" href="/static/css/style.css?v=3">
   <script type="application/ld+json">{{ json_ld | safe }}</script>
 </head>
 <body>
+  <div class="bg-grain" aria-hidden="true"></div>
+  <div class="ghost-backdrop" aria-hidden="true">
+    <span class="ghost-word ghost-word-1">TYPE FASTER</span>
+    <span class="ghost-word ghost-word-2">NEW RECORD</span>
+  </div>
+
   <a class="skip-link" href="#main-content">Skip to content</a>
 
   <header class="site-header" id="site-header">
-    <div class="container header-inner">
-      <a href="/" class="brand" aria-label="Keyvora Home">
-        <span class="brand-mark" aria-hidden="true">K</span>
-        <span class="brand-name">keyvora</span>
-      </a>
-      <nav class="main-nav" aria-label="Primary Navigation">
-        <a href="/" class="nav-link {% if page.is_test_page %}is-active{% endif %}">Test</a>
-        <a href="/progress" class="nav-link {% if page.path == '/progress' %}is-active{% endif %}">My Progress</a>
-        <a href="/about" class="nav-link {% if page.path == '/about' %}is-active{% endif %}">About</a>
-
-        <a href="/progress" class="nav-xp-pill" id="nav-xp-pill" title="View level, streak & badges">
-          <span class="nav-lvl" id="nav-player-level">Lvl 1</span>
-          <span class="nav-xp-bar"><span class="nav-xp-fill" id="nav-xp-fill" style="width: 0%"></span></span>
-          <span class="nav-streak" id="nav-streak" title="Daily streak">🔥 0</span>
+    <div class="container">
+      <div class="header-inner header-pill">
+        <a href="/" class="brand" aria-label="Keyvora Home">
+          <span class="brand-mark" aria-hidden="true">K</span>
+          <span class="brand-name">KEYVORA</span>
         </a>
 
-        <button type="button" id="theme-toggle" class="theme-btn" aria-label="Toggle color theme" title="Toggle theme">
-          <span class="theme-icon-dark" aria-hidden="true">☀</span>
-          <span class="theme-icon-light" aria-hidden="true">☾</span>
-          <span class="theme-label">Theme</span>
+        <button
+          type="button"
+          class="mobile-nav-toggle"
+          id="mobile-nav-toggle"
+          aria-expanded="false"
+          aria-controls="primary-nav"
+          aria-label="Toggle navigation menu"
+        >
+          <span></span><span></span><span></span>
         </button>
 
-        <!-- Account Menu -->
-        <div class="account-area" id="account-area">
-          <button type="button" id="open-signin-btn" class="primary-btn nav-signin-btn">Sign in</button>
-          <div class="account-menu hidden" id="account-menu">
-            <button type="button" class="account-trigger" id="account-trigger" aria-expanded="false" aria-controls="account-dropdown">
-              <span class="avatar-circle" id="account-avatar">U</span>
-              <span class="account-name" id="account-name">User</span>
-            </button>
-            <div class="account-dropdown hidden" id="account-dropdown">
-              <a href="/progress" class="dropdown-item">My Progress</a>
-              <button type="button" id="logout-btn" class="dropdown-item dropdown-danger">Logout</button>
+        <nav class="main-nav" id="primary-nav" aria-label="Primary Navigation">
+          <a href="/" class="nav-link {% if page.is_test_page %}is-active{% endif %}">Test</a>
+          <a href="/progress" class="nav-link {% if page.path == '/progress' %}is-active{% endif %}">My Progress</a>
+          <a href="/about" class="nav-link {% if page.path == '/about' %}is-active{% endif %}">About</a>
+
+          <a href="/progress" class="nav-xp-pill" id="nav-xp-pill" title="View level, streak & badges">
+            <span class="nav-lvl" id="nav-player-level">Lvl 1</span>
+            <span class="nav-xp-bar"><span class="nav-xp-fill" id="nav-xp-fill" style="width: 0%"></span></span>
+            <span class="nav-streak" id="nav-streak" title="Daily streak">🔥 0</span>
+          </a>
+
+          <button type="button" id="theme-toggle" class="theme-btn" aria-label="Toggle color theme" title="Toggle theme">
+            <span class="theme-icon-dark" aria-hidden="true">☀</span>
+            <span class="theme-icon-light" aria-hidden="true">☾</span>
+            <span class="theme-label">Theme</span>
+          </button>
+
+          <!-- Account Menu -->
+          <div class="account-area" id="account-area">
+            <button type="button" id="open-signin-btn" class="primary-btn nav-signin-btn">Sign in</button>
+            <div class="account-menu hidden" id="account-menu">
+              <button type="button" class="account-trigger" id="account-trigger" aria-expanded="false" aria-controls="account-dropdown">
+                <span class="avatar-circle" id="account-avatar">U</span>
+                <span class="account-name" id="account-name">User</span>
+              </button>
+              <div class="account-dropdown hidden" id="account-dropdown">
+                <a href="/progress" class="dropdown-item">My Progress</a>
+                <button type="button" id="logout-btn" class="dropdown-item dropdown-danger">Logout</button>
+              </div>
             </div>
           </div>
-        </div>
-      </nav>
+        </nav>
+      </div>
     </div>
   </header>
 
@@ -89,7 +114,7 @@
           <a href="{{ href }}" class="footer-link">{{ label }}</a>
         {% endfor %}
       </div>
-      <p class="footer-meta">Keyvora — Zero-latency client-side typing speed test.</p>
+      <p class="footer-meta">KEYVORA — ZERO-LATENCY CLIENT-SIDE TYPING SPEED TEST</p>
     </div>
   </footer>
 
@@ -159,6 +184,18 @@
   <!-- Toast Container -->
   <div class="toast-container" id="toast-container" aria-live="polite"></div>
 
+  <script>
+    (function () {
+      var toggle = document.getElementById("mobile-nav-toggle");
+      var nav = document.getElementById("primary-nav");
+      if (toggle && nav) {
+        toggle.addEventListener("click", function () {
+          var open = nav.classList.toggle("is-open");
+          toggle.setAttribute("aria-expanded", String(open));
+        });
+      }
+    })();
+  </script>
   <script src="/static/js/theme.js" defer></script>
   <script src="/static/js/guest-store.js" defer></script>
   <script src="/static/js/auth.js" defer></script>

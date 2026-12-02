@@ -1,9 +1,72 @@
 {% extends "base.html" %}
 
 {% block content %}
-<section class="hero-intro" id="hero-intro">
-  <h1>{{ page.h1 }}</h1>
-  <p class="hero-subtitle">{{ page.subtitle }}</p>
+<section class="hero-intro hero-split" id="hero-intro">
+  <div class="hero-copy">
+    <span class="hero-kicker">ZERO LATENCY · 60S TO 300S</span>
+    <h1>{{ page.h1 }}</h1>
+    <p class="hero-subtitle">{{ page.subtitle }}</p>
+    <div class="hero-actions">
+      <a href="#typing-stage" class="primary-btn hero-cta">Start Typing</a>
+      <a href="/progress" class="secondary-btn hero-secondary-cta">My Progress</a>
+    </div>
+  </div>
+
+  <div class="hero-visual" aria-hidden="true">
+    <div class="rotating-badge">
+      <svg viewBox="0 0 140 140" width="88" height="88" class="rotating-badge-svg">
+        <defs>
+          <path id="badgeCircle" d="M 70, 70 m -52, 0 a 52,52 0 1,1 104,0 a 52,52 0 1,1 -104,0" />
+        </defs>
+        <text class="rotating-badge-text">
+          <textPath href="#badgeCircle" startOffset="0%">
+            TYPE FASTER • TYPE SMARTER • NEW RECORD •
+          </textPath>
+        </text>
+      </svg>
+      <span class="rotating-badge-center">⚡</span>
+    </div>
+
+    <div class="keyboard-graphic">
+      <svg viewBox="0 0 320 136" width="300" height="128" class="keyboard-svg" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="4" y="4" width="312" height="128" rx="14" fill="#141414" stroke="#303030" stroke-width="2"/>
+        <rect x="16" y="18" width="24" height="22" rx="4" fill="#1f1f1f" stroke="#2f2f2f"/>
+        <rect x="46" y="18" width="24" height="22" rx="4" fill="#1f1f1f" stroke="#2f2f2f"/>
+        <rect x="76" y="18" width="24" height="22" rx="4" fill="#1f1f1f" stroke="#2f2f2f"/>
+        <rect x="106" y="18" width="24" height="22" rx="4" fill="#1f1f1f" stroke="#2f2f2f"/>
+        <rect x="136" y="18" width="24" height="22" rx="4" fill="#c6ff1a" fill-opacity="0.22" stroke="#c6ff1a"/>
+        <rect x="166" y="18" width="24" height="22" rx="4" fill="#1f1f1f" stroke="#2f2f2f"/>
+        <rect x="196" y="18" width="24" height="22" rx="4" fill="#1f1f1f" stroke="#2f2f2f"/>
+        <rect x="226" y="18" width="24" height="22" rx="4" fill="#1f1f1f" stroke="#2f2f2f"/>
+        <rect x="256" y="18" width="48" height="22" rx="4" fill="#1f1f1f" stroke="#2f2f2f"/>
+
+        <rect x="16" y="46" width="34" height="22" rx="4" fill="#1f1f1f" stroke="#2f2f2f"/>
+        <rect x="56" y="46" width="24" height="22" rx="4" fill="#1f1f1f" stroke="#2f2f2f"/>
+        <rect x="86" y="46" width="24" height="22" rx="4" fill="#c6ff1a" fill-opacity="0.22" stroke="#c6ff1a"/>
+        <rect x="116" y="46" width="24" height="22" rx="4" fill="#1f1f1f" stroke="#2f2f2f"/>
+        <rect x="146" y="46" width="24" height="22" rx="4" fill="#1f1f1f" stroke="#2f2f2f"/>
+        <rect x="176" y="46" width="24" height="22" rx="4" fill="#1f1f1f" stroke="#2f2f2f"/>
+        <rect x="206" y="46" width="24" height="22" rx="4" fill="#1f1f1f" stroke="#2f2f2f"/>
+        <rect x="236" y="46" width="24" height="22" rx="4" fill="#1f1f1f" stroke="#2f2f2f"/>
+        <rect x="266" y="46" width="38" height="22" rx="4" fill="#1f1f1f" stroke="#2f2f2f"/>
+
+        <rect x="16" y="74" width="44" height="22" rx="4" fill="#1f1f1f" stroke="#2f2f2f"/>
+        <rect x="66" y="74" width="24" height="22" rx="4" fill="#1f1f1f" stroke="#2f2f2f"/>
+        <rect x="96" y="74" width="24" height="22" rx="4" fill="#1f1f1f" stroke="#2f2f2f"/>
+        <rect x="126" y="74" width="24" height="22" rx="4" fill="#1f1f1f" stroke="#2f2f2f"/>
+        <rect x="156" y="74" width="24" height="22" rx="4" fill="#1f1f1f" stroke="#2f2f2f"/>
+        <rect x="186" y="74" width="24" height="22" rx="4" fill="#c6ff1a" fill-opacity="0.22" stroke="#c6ff1a"/>
+        <rect x="216" y="74" width="24" height="22" rx="4" fill="#1f1f1f" stroke="#2f2f2f"/>
+        <rect x="246" y="74" width="58" height="22" rx="4" fill="#c6ff1a" stroke="#c6ff1a"/>
+
+        <rect x="16" y="102" width="36" height="20" rx="4" fill="#1f1f1f" stroke="#2f2f2f"/>
+        <rect x="58" y="102" width="36" height="20" rx="4" fill="#1f1f1f" stroke="#2f2f2f"/>
+        <rect x="100" y="102" width="120" height="20" rx="4" fill="#1f1f1f" stroke="#2f2f2f"/>
+        <rect x="226" y="102" width="36" height="20" rx="4" fill="#1f1f1f" stroke="#2f2f2f"/>
+        <rect x="268" y="102" width="36" height="20" rx="4" fill="#1f1f1f" stroke="#2f2f2f"/>
+      </svg>
+    </div>
+  </div>
 </section>
 
 <section
