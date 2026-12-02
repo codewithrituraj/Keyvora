@@ -30,6 +30,8 @@ BADGE_CATALOG: tuple[dict[str, str], ...] = (
     {"id": "master_cleared", "name": "Master Level Cleared", "desc": "Complete a Master level test"},
     {"id": "marathon_300", "name": "Marathon", "desc": "Complete a 300-second (5-minute) test"},
     {"id": "dev_debut", "name": "Developer Mode Debut", "desc": "Complete a Developer Mode test"},
+    {"id": "cert_master", "name": "Certificate Master", "desc": "Earn your first verified typing certificate"},
+    {"id": "survivor", "name": "Survivor", "desc": "Reach Wave 10 in Survival Mode"},
 )
 
 
@@ -286,6 +288,124 @@ def record_user_result(
             db.add(UserBadge(user_id=user_id, badge_id=bid))
             existing_badges.add(bid)
             new_badges.append(bid)
+
+    db.commit()
+    db.refresh(record)
+    return record, xp_gained, profile.xp, profile.level, profile.streak, new_badges
+
+
+def validate_survival_payload(payload) -> str | None:
+    """Return an error message if a Survival score payload has impossible values, else None."""
+    max_words = max(5, payload.duration_seconds * 4)
+    if payload.words_destroyed > max_words:
+        return "Submitted words_destroyed exceeds humanly possible rate for duration."
+    max_wave = 1 + (payload.words_destroyed // 3) + (payload.duration_seconds // 5)
+    if payload.wave > max_wave:
+        return "Submitted wave is unreachable for the duration and words destroyed."
+    if payload.longest_combo > payload.words_destroyed:
+        return "Longest combo cannot exceed words destroyed."
+    max_score = payload.words_destroyed * 250 + 500
+    if payload.score > max_score:
+        return "Submitted score exceeds maximum possible score for words destroyed."
+    return None
+
+
+def calculate_survival_xp(score: int, accuracy: float, words_destroyed: int, duration_seconds: int) -> int:
+    """Compute XP for Survival Mode with anti-farming guard for very short games."""
+    if words_destroyed < 5 or duration_seconds < 10 or score <= 0:
+        return 0
+    acc_factor = max(0.25, min(1.0, accuracy / 100.0))
+    return max(10, min(500, round((score / 25.0) * acc_factor)))
+
+
+def record_survival_score(
+    db: Session,
+    user_id: int | None,
+    payload,
+) -> tuple:
+    """Persist a SurvivalScore and update XP, streak, and Survivor badge."""
+    from app.models import SurvivalScore
+
+    if user_id is not None and payload.client_score_id:
+        dup = (
+            db.query(SurvivalScore)
+            .filter(
+                SurvivalScore.user_id == user_id,
+                SurvivalScore.client_score_id == payload.client_score_id,
+            )
+            .first()
+        )
+        if dup is not None:
+            prof = db.query(XPProfile).filter(XPProfile.user_id == user_id).first()
+            return (
+                dup,
+                0,
+                prof.xp if prof else 0,
+                prof.level if prof else 1,
+                prof.streak if prof else 0,
+                [],
+            )
+
+    created_dt = datetime.now(timezone.utc)
+    if payload.created_at:
+        try:
+            created_dt = datetime.fromisoformat(payload.created_at.replace("Z", "+00:00"))
+        except ValueError:
+            pass
+
+    record = SurvivalScore(
+        user_id=user_id,
+        level=payload.level,
+        score=payload.score,
+        wave=payload.wave,
+        wpm=payload.wpm,
+        accuracy=payload.accuracy,
+        words_destroyed=payload.words_destroyed,
+        longest_combo=payload.longest_combo,
+        duration_seconds=payload.duration_seconds,
+        client_score_id=payload.client_score_id,
+        created_at=created_dt,
+    )
+    db.add(record)
+    db.flush()
+
+    xp_gained = calculate_survival_xp(
+        payload.score, payload.accuracy, payload.words_destroyed, payload.duration_seconds
+    )
+
+    if user_id is None:
+        db.commit()
+        db.refresh(record)
+        return record, xp_gained, xp_gained, 1, 1, []
+
+    profile = db.query(XPProfile).filter(XPProfile.user_id == user_id).first()
+    if profile is None:
+        profile = XPProfile(user_id=user_id, xp=0, level=1, streak=0, last_active_date=None)
+        db.add(profile)
+        db.flush()
+
+    profile.xp += xp_gained
+    new_lvl, _, _ = level_from_xp(profile.xp)
+    profile.level = new_lvl
+
+    today_str = payload.client_date or created_dt.date().isoformat()
+    new_streak, active_date = update_streak(profile.streak, profile.last_active_date, today_str)
+    profile.streak = new_streak
+    profile.last_active_date = active_date
+
+    existing_badges = {
+        b.badge_id
+        for b in db.query(UserBadge).filter(UserBadge.user_id == user_id).all()
+    }
+    new_badges: list[str] = []
+    if (
+        payload.wave >= 10
+        and payload.duration_seconds >= 10
+        and payload.words_destroyed >= 5
+        and "survivor" not in existing_badges
+    ):
+        db.add(UserBadge(user_id=user_id, badge_id="survivor"))
+        new_badges.append("survivor")
 
     db.commit()
     db.refresh(record)

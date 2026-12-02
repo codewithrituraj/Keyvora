@@ -10,6 +10,7 @@ from app.config import settings
 from app.database import get_db
 from app.dev_service import get_shuffled_snippets
 from app.models import (
+    Certificate,
     DevSnippetsResponse,
     HealthResponse,
     KeyStat,
@@ -204,6 +205,20 @@ def get_progress(
             }
         )
 
+    recent_rows = list(reversed(rows[-25:]))
+    recent_ids = [r.id for r in recent_rows]
+    cert_map: dict[int, str] = {}
+    if recent_ids:
+        certs = (
+            db.query(Certificate)
+            .filter(
+                Certificate.result_id.in_(recent_ids),
+                Certificate.revoked == False,  # noqa: E712
+            )
+            .all()
+        )
+        cert_map = {c.result_id: c.verification_id for c in certs}
+
     recent = [
         {
             "id": r.id,
@@ -218,9 +233,10 @@ def get_progress(
             "symbol_accuracy": round(r.symbol_accuracy, 1)
             if r.symbol_accuracy is not None
             else None,
+            "certificate_id": cert_map.get(r.id),
             "created_at": r.created_at.isoformat(),
         }
-        for r in reversed(rows[-25:])
+        for r in recent_rows
     ]
 
     return {

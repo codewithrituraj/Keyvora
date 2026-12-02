@@ -25,7 +25,12 @@ from app.models import (
     User,
     XPProfile,
 )
-from app.rpg import merge_key_stats_for_user, record_user_result
+from app.rpg import (
+    merge_key_stats_for_user,
+    record_survival_score,
+    record_user_result,
+    validate_survival_payload,
+)
 from app.security import (
     auth_rate_limiter,
     get_current_user,
@@ -282,6 +287,13 @@ def merge_guest_progress(
     if payload.key_stats and merged_count == 0:
         merge_key_stats_for_user(session_db, user.id, payload.key_stats)
         session_db.commit()
+
+    for s_item in payload.survival_scores:
+        if validate_survival_payload(s_item) is not None:
+            continue
+        _, xp_g, _, _, _, _ = record_survival_score(session_db, user.id, s_item)
+        if xp_g > 0 or not s_item.client_score_id:
+            merged_count += 1
 
     profile = session_db.query(XPProfile).filter(XPProfile.user_id == user.id).first()
     return {

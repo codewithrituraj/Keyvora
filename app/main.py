@@ -10,7 +10,7 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from app.config import STATIC_DIR, settings
 from app.database import init_db
-from app.routes import api, auth, pages
+from app.routes import api, auth, certificates, pages, survival
 from app.seo import INTERNAL_LINKS, PageSEO
 
 
@@ -55,6 +55,8 @@ async def add_cache_and_security_headers(request: Request, call_next):
 
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 app.include_router(auth.router)
+app.include_router(certificates.router)
+app.include_router(survival.router)
 app.include_router(api.router)
 app.include_router(pages.router)
 

@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 from typing import Literal
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import (
+    Boolean,
     DateTime,
     Float,
     ForeignKey,
@@ -204,11 +205,28 @@ class ResultResponse(BaseModel):
     new_badges: list[str] = Field(default_factory=list)
 
 
+class SurvivalScoreCreate(BaseModel):
+    """Validated payload for submitting a Survival Mode game score."""
+
+    level: Literal["beginner", "learner", "master"]
+    score: int = Field(..., ge=0, le=2000000)
+    wave: int = Field(..., ge=1, le=200)
+    wpm: float = Field(..., ge=0, le=350)
+    accuracy: float = Field(..., ge=0, le=100)
+    words_destroyed: int = Field(..., ge=0, le=20000)
+    longest_combo: int = Field(..., ge=0, le=20000)
+    duration_seconds: int = Field(..., ge=1, le=7200)
+    client_date: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+    client_score_id: str | None = Field(default=None, max_length=64)
+    created_at: str | None = Field(default=None, max_length=40)
+
+
 class GuestMergePayload(BaseModel):
     """Payload sent from client localStorage when a guest signs in or signs up."""
 
     results: list[ResultCreate] = Field(default_factory=list, max_length=500)
     key_stats: list[KeyStatInput] = Field(default_factory=list, max_length=128)
+    survival_scores: list[SurvivalScoreCreate] = Field(default_factory=list, max_length=200)
     client_date: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
 
 
@@ -305,3 +323,59 @@ class ResetPasswordPayload(BaseModel):
     token: str = Field(..., min_length=16, max_length=128)
     new_password: str = Field(..., min_length=6, max_length=128)
     csrf_token: str = Field(..., min_length=8)
+
+
+class Certificate(Base):
+    """Tamper-proof verified typing certificate linked to a stored result."""
+
+    __tablename__ = "certificates"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    verification_id: Mapped[str] = mapped_column(
+        String(48), unique=True, nullable=False, index=True
+    )
+    user_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    result_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("results.id", ondelete="CASCADE"), unique=True, nullable=False
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        nullable=False,
+    )
+    revoked: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+
+
+class SurvivalScore(Base):
+    """Completed Survival Mode game score."""
+
+    __tablename__ = "survival_scores"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int | None] = mapped_column(
+        Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=True, index=True
+    )
+    level: Mapped[str] = mapped_column(String(20), nullable=False, index=True)
+    score: Mapped[int] = mapped_column(Integer, nullable=False)
+    wave: Mapped[int] = mapped_column(Integer, nullable=False)
+    wpm: Mapped[float] = mapped_column(Float, nullable=False)
+    accuracy: Mapped[float] = mapped_column(Float, nullable=False)
+    words_destroyed: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    longest_combo: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    duration_seconds: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    client_score_id: Mapped[str | None] = mapped_column(
+        String(64), nullable=True, index=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        nullable=False,
+    )
+
+
+class CertificateCreate(BaseModel):
+    """Request to issue a verified certificate for an owned >=60s result."""
+
+    result_id: int = Field(..., ge=1)

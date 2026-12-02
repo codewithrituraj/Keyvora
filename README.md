@@ -13,7 +13,9 @@ Keyvora is a fast, distraction-free typing speed test inspired by Monkeytype. It
   - **Developer Mode**: Code snippets for **Python**, **JavaScript**, **Java**, **C++**, **SQL**, **HTML/CSS**, and **Terminal & Git** with indentation (`Tab`), newlines (`Enter`), and **Symbol Accuracy** tracking.
   - **Custom text**: Paste any passage (sanitized, whitespace-collapsed, capped at 10,000 chars).
 - **Live Typing Heatmap**: Per-key accuracy and speed (ms) computed client-side with an interactive QWERTY keyboard heatmap on the results screen and cumulative heatmap on **My Progress**.
-- **Typing RPG (XP, Levels, Streaks & Badges)**: Earn XP based on WPM, accuracy, difficulty, and duration (with anti-farming guards), track your daily streak, and unlock 12 achievement badges.
+- **Typing RPG (XP, Levels, Streaks & Badges)**: Earn XP based on WPM, accuracy, difficulty, and duration (with anti-farming guards), track your daily streak, and unlock 14 achievement badges (including **Certificate Master** and **Survivor**).
+- **Verified Typing Certificates (`/verify/{verification_id}`)**: Signed-in users can issue tamper-proof certificates for any saved `>= 60s` test, complete with an HMAC-signed verification ID, a public verification page, and a downloadable black + neon PNG with an embedded QR code.
+- **Survival Typing Mode**: Falling-words arcade mode across Beginner / Learner / Master difficulty with 5 lives, wave speed ramping, `x1`–`x5` combos, `Esc` pause/resume, high-score tracking, and guest-merge support.
 - **My Progress Page (`/progress`)**: Daily/Weekly/Monthly WPM & accuracy timeline charts, GitHub-style 16-week activity calendar, personal bests, cumulative key heatmap, badges, and recent tests. Works for both guests (`localStorage`) and signed-in users (SQLite).
 - **Low-Friction Authentication**:
   - **Guest mode** (default): No login required; full features stored locally.

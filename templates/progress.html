@@ -83,6 +83,10 @@
       <div class="bests-grid" id="bests-grid">
         <p class="xp-subtext">Complete a test to record your first personal best.</p>
       </div>
+      <h2 class="survival-bests-heading">Survival High Scores</h2>
+      <div class="bests-grid" id="survival-bests-grid">
+        <p class="xp-subtext">Play Survival Mode to record a high score.</p>
+      </div>
     </section>
 
     <section class="progress-card">
@@ -104,10 +108,11 @@
             <th>Accuracy</th>
             <th>Symbol Acc</th>
             <th>Date</th>
+            <th>Certificate</th>
           </tr>
         </thead>
         <tbody id="recent-tests-body">
-          <tr><td colspan="6" class="xp-subtext">No tests recorded yet.</td></tr>
+          <tr><td colspan="7" class="xp-subtext">No tests recorded yet.</td></tr>
         </tbody>
       </table>
     </div>
@@ -131,5 +136,6 @@
 {% block scripts %}
 <script src="/static/js/chart.js" defer></script>
 <script src="/static/js/heatmap.js" defer></script>
+<script src="/static/js/certificates.js" defer></script>
 <script src="/static/js/progress.js" defer></script>
 {% endblock %}

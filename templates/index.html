@@ -86,6 +86,7 @@
       <button type="button" class="pill-btn level-btn" data-level="master">Master</button>
       <button type="button" class="pill-btn level-btn" data-level="developer">Developer</button>
       <button type="button" class="pill-btn level-btn" data-level="custom">Custom text</button>
+      <button type="button" class="pill-btn" id="survival-mode-btn">Survival</button>
     </div>
 
     <div class="config-divider" aria-hidden="true"></div>
@@ -256,10 +257,103 @@
       <button type="button" class="secondary-btn banner-btn" id="banner-signin-btn">Sign in</button>
     </div>
 
+    <div class="cert-actions-wrap hidden" id="cert-actions-wrap"></div>
+
     <div class="results-actions">
       <button type="button" id="res-restart-btn" class="primary-btn">Restart</button>
       <button type="button" id="res-next-btn" class="secondary-btn">Next test</button>
       <button type="button" id="res-copy-btn" class="secondary-btn">Copy result</button>
+    </div>
+  </section>
+
+  <!-- Survival Typing Mode Stage (Separate Module) -->
+  <section class="survival-stage hidden" id="survival-stage" aria-label="Survival typing mode">
+    <div class="survival-top-bar">
+      <div class="survival-diff-group" role="group" aria-label="Survival starting difficulty">
+        <span class="dev-lang-label">Difficulty:</span>
+        <button type="button" class="pill-btn survival-diff-btn is-active" data-surv-level="beginner">Beginner</button>
+        <button type="button" class="pill-btn survival-diff-btn" data-surv-level="learner">Learner</button>
+        <button type="button" class="pill-btn survival-diff-btn" data-surv-level="master">Master</button>
+      </div>
+      <div class="survival-actions-top">
+        <button type="button" class="icon-btn" id="survival-pause-btn">⏸ Pause</button>
+        <button type="button" class="icon-btn" id="survival-restart-btn">↻ Restart</button>
+      </div>
+    </div>
+
+    <div class="survival-hud" aria-live="polite">
+      <div class="stat-pill">
+        <span class="stat-label">SCORE</span>
+        <span class="stat-value" id="surv-score">0</span>
+      </div>
+      <div class="stat-pill">
+        <span class="stat-label">COMBO</span>
+        <span class="stat-value" id="surv-combo">x1</span>
+      </div>
+      <div class="stat-pill">
+        <span class="stat-label">WAVE</span>
+        <span class="stat-value" id="surv-wave">1</span>
+      </div>
+      <div class="stat-pill">
+        <span class="stat-label">WPM</span>
+        <span class="stat-value" id="surv-wpm">0</span>
+      </div>
+      <div class="survival-lives-wrap">
+        <span class="stat-label">LIVES</span>
+        <div class="survival-lives" id="surv-lives" aria-label="5 of 5 lives remaining"></div>
+      </div>
+    </div>
+
+    <div class="survival-arena" id="survival-arena" tabindex="0" role="application" aria-label="Survival falling words arena">
+      <input
+        type="text"
+        id="survival-mobile-input"
+        class="mobile-input"
+        autocomplete="off"
+        autocorrect="off"
+        autocapitalize="off"
+        spellcheck="false"
+        aria-label="Survival mobile typing input"
+      >
+      <div class="survival-danger-line" aria-hidden="true"></div>
+      <div class="survival-tap-hint" id="survival-tap-hint">Just start typing (or tap here on mobile) · Esc to pause</div>
+
+      <div class="survival-overlay hidden" id="survival-pause-overlay">
+        <h3>Paused</h3>
+        <button type="button" class="primary-btn" id="survival-resume-btn">Resume</button>
+      </div>
+
+      <div class="survival-gameover hidden" id="survival-gameover">
+        <h3>Game Over</h3>
+        <div class="results-grid survival-go-grid">
+          <div class="result-card result-primary">
+            <span class="result-label">Score</span>
+            <span class="result-num" id="go-score">0</span>
+          </div>
+          <div class="result-card">
+            <span class="result-label">Words</span>
+            <span class="result-num" id="go-words">0</span>
+          </div>
+          <div class="result-card">
+            <span class="result-label">Best Combo</span>
+            <span class="result-num" id="go-combo">0</span>
+          </div>
+          <div class="result-card">
+            <span class="result-label">Wave</span>
+            <span class="result-num" id="go-wave">1</span>
+          </div>
+          <div class="result-card">
+            <span class="result-label">WPM</span>
+            <span class="result-num" id="go-wpm">0</span>
+          </div>
+          <div class="result-card">
+            <span class="result-label">Accuracy</span>
+            <span class="result-num" id="go-acc">100%</span>
+          </div>
+        </div>
+        <p class="xp-subtext">High score for this level: <strong id="go-best">0</strong></p>
+        <button type="button" class="primary-btn" id="survival-play-again-btn">Play again</button>
+      </div>
     </div>
   </section>
 </section>
@@ -296,4 +390,6 @@
 <script src="/static/js/chart.js" defer></script>
 <script src="/static/js/heatmap.js" defer></script>
 <script src="/static/js/typing-engine.js" defer></script>
+<script src="/static/js/certificates.js" defer></script>
+<script src="/static/js/survival.js" defer></script>
 {% endblock %}

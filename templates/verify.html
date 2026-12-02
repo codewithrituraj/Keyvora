@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="verify-page">
+  <div class="verify-card">
+    {% if cert_status == "verified" and cert %}
+      <div class="verify-status is-verified">✓ VERIFIED CERTIFICATE</div>
+      <h1 class="verify-heading">Certificate of Typing Speed</h1>
+      <p class="verify-recipient">Awarded to <strong>{{ cert.display_name }}</strong></p>
+
+      <div class="results-grid verify-grid">
+        <div class="result-card result-primary">
+          <span class="result-label">WPM</span>
+          <span class="result-num">{{ cert.wpm }}</span>
+        </div>
+        <div class="result-card">
+          <span class="result-label">Accuracy</span>
+          <span class="result-num">{{ cert.accuracy }}%</span>
+        </div>
+        <div class="result-card">
+          <span class="result-label">Mode / Level</span>
+          <span class="result-num verify-text-val cap-cell">{{ cert.mode }}</span>
+        </div>
+        <div class="result-card">
+          <span class="result-label">Duration</span>
+          <span class="result-num">{{ cert.duration }}s</span>
+        </div>
+      </div>
+
+      <p class="verify-meta">
+        Issued on <strong>{{ cert.date }}</strong> · ID: <code>{{ cert.verification_id }}</code>
+      </p>
+
+      <div class="verify-preview">
+        <img src="{{ cert.image_url }}" alt="Verified Keyvora typing certificate" class="verify-img">
+      </div>
+
+      <div class="results-actions verify-actions">
+        <a href="{{ cert.image_url }}" download class="primary-btn">Download PNG</a>
+        <a href="/" class="secondary-btn">Take a Test</a>
+      </div>
+    {% elif cert_status == "revoked" %}
+      <div class="verify-status is-revoked">✕ REVOKED</div>
+      <h1 class="verify-heading">This certificate has been revoked</h1>
+      <p class="hero-subtitle">This verification ID is no longer valid.</p>
+      <p><a href="/" class="primary-btn inline-btn">Back to Keyvora</a></p>
+    {% else %}
+      <div class="verify-status is-invalid">! INVALID</div>
+      <h1 class="verify-heading">Certificate not found or invalid</h1>
+      <p class="hero-subtitle">The verification link may be mistyped or does not exist.</p>
+      <p><a href="/" class="primary-btn inline-btn">Back to Keyvora</a></p>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

@@ -20,6 +20,7 @@
   var heatmapEl = document.getElementById("cumulative-heatmap");
   var heatmapTipEl = document.getElementById("cumulative-heatmap-tip");
   var bestsGrid = document.getElementById("bests-grid");
+  var survivalBestsGrid = document.getElementById("survival-bests-grid");
   var badgesGrid = document.getElementById("badges-grid");
   var recentBody = document.getElementById("recent-tests-body");
 
@@ -183,8 +184,9 @@
     // Recent tests
     recentBody.innerHTML = "";
     var recent = prog.recent || [];
+    var isAuth = window.KeyvoraAuth && window.KeyvoraAuth.getState().authenticated;
     if (!recent.length) {
-      recentBody.innerHTML = '<tr><td colspan="6" class="xp-subtext">No tests recorded yet.</td></tr>';
+      recentBody.innerHTML = '<tr><td colspan="7" class="xp-subtext">No tests recorded yet.</td></tr>';
     } else {
       recent.forEach(function (r) {
         var tr = document.createElement("tr");
@@ -193,6 +195,42 @@
         var sym = r.symbol_accuracy !== null && r.symbol_accuracy !== undefined
           ? r.symbol_accuracy + "%"
           : "—";
+
+        var certTd = document.createElement("td");
+        if ((r.duration || 0) < 60) {
+          certTd.innerHTML = '<span class="xp-subtext">—</span>';
+        } else if (!isAuth) {
+          certTd.innerHTML = '<span class="xp-subtext">Sign in</span>';
+        } else if (r.certificate_id && window.KeyvoraCerts) {
+          var wrap = document.createElement("div");
+          wrap.className = "table-cert-actions";
+          window.KeyvoraCerts.renderIssuedButtons(wrap, {
+            verification_id: r.certificate_id,
+            image_url: "/api/certificates/" + r.certificate_id + "/image",
+            verify_url: window.location.origin + "/verify/" + r.certificate_id,
+          });
+          certTd.appendChild(wrap);
+        } else if (r.id && window.KeyvoraCerts) {
+          var getBtn = document.createElement("button");
+          getBtn.type = "button";
+          getBtn.className = "secondary-btn cert-table-btn";
+          getBtn.textContent = "Get certificate";
+          getBtn.addEventListener("click", function () {
+            getBtn.disabled = true;
+            getBtn.textContent = "Issuing...";
+            window.KeyvoraCerts.requestCertificate(r.id, function (certData) {
+              var wrap = document.createElement("div");
+              wrap.className = "table-cert-actions";
+              window.KeyvoraCerts.renderIssuedButtons(wrap, certData);
+              certTd.innerHTML = "";
+              certTd.appendChild(wrap);
+            });
+          });
+          certTd.appendChild(getBtn);
+        } else {
+          certTd.innerHTML = '<span class="xp-subtext">—</span>';
+        }
+
         tr.innerHTML =
           '<td class="cap-cell">' + label + "</td>" +
           "<td>" + r.duration + "s</td>" +
@@ -200,9 +238,30 @@
           "<td>" + r.accuracy + "%</td>" +
           "<td>" + sym + "</td>" +
           "<td>" + dateStr + "</td>";
+        tr.appendChild(certTd);
         recentBody.appendChild(tr);
       });
     }
+  }
+
+  function renderSurvivalBests(bestsMap) {
+    if (!survivalBestsGrid) return;
+    var keys = Object.keys(bestsMap || {});
+    survivalBestsGrid.innerHTML = "";
+    if (!keys.length) {
+      survivalBestsGrid.innerHTML = '<p class="xp-subtext">Play Survival Mode to record a high score.</p>';
+      return;
+    }
+    keys.sort().forEach(function (lvl) {
+      var b = bestsMap[lvl];
+      var item = document.createElement("div");
+      item.className = "best-card";
+      item.innerHTML =
+        '<span class="best-label">' + lvl + "</span>" +
+        '<strong class="best-wpm">' + b.score + " pts</strong>" +
+        '<span class="best-acc">Wave ' + b.wave + " · " + Math.round(b.wpm) + " WPM</span>";
+      survivalBestsGrid.appendChild(item);
+    });
   }
 
   function loadAll() {
@@ -220,12 +279,14 @@
         fetch("/api/profile").then(function (r) { return r.json(); }),
         fetch("/api/progress?granularity=" + currentGran).then(function (r) { return r.json(); }),
         fetch("/api/heatmap").then(function (r) { return r.json(); }),
+        fetch("/api/survival/best").then(function (r) { return r.json(); }),
       ]).then(function (res) {
         renderProfile(res[0]);
         renderProgress(res[1]);
         if (window.KeyvoraHeatmap) {
           window.KeyvoraHeatmap.render(heatmapEl, heatmapTipEl, res[2].keys || []);
         }
+        renderSurvivalBests(res[3].bests || {});
       });
     } else if (window.KeyvoraGuestStore) {
       renderProfile(window.KeyvoraGuestStore.getGuestProfile());
@@ -237,6 +298,7 @@
           window.KeyvoraGuestStore.getGuestHeatmap()
         );
       }
+      renderSurvivalBests(window.KeyvoraGuestStore.getGuestSurvivalBests());
     }
   }
 

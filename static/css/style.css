@@ -1831,3 +1831,288 @@ body.typing-active .site-footer {
     display: flex;
   }
 }
+
+
+/* --- Verified Certificates & Verify Page --- */
+.cert-actions-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+  margin-bottom: 1rem;
+  padding: 0.75rem 0.95rem;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.cert-guest-msg {
+  font-size: 0.86rem;
+  color: var(--muted);
+}
+
+.cert-btn,
+.cert-table-btn {
+  padding: 0.42rem 0.85rem;
+  font-size: 0.78rem;
+}
+
+.table-cert-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.survival-bests-heading {
+  margin-top: 1.25rem !important;
+}
+
+.verify-page {
+  max-width: 820px;
+  margin: 1rem auto;
+}
+
+.verify-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top: 2px solid var(--accent);
+  border-radius: var(--radius-lg);
+  padding: 1.75rem;
+  text-align: center;
+  box-shadow: var(--shadow);
+}
+
+.verify-status {
+  display: inline-block;
+  padding: 0.3rem 0.85rem;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  margin-bottom: 0.85rem;
+}
+
+.verify-status.is-verified {
+  background: var(--neon-soft);
+  color: var(--accent);
+  border: 1px solid var(--accent);
+}
+
+.verify-status.is-revoked,
+.verify-status.is-invalid {
+  background: rgba(255, 77, 90, 0.16);
+  color: var(--error);
+  border: 1px solid var(--error);
+}
+
+.verify-heading {
+  margin: 0 0 0.4rem;
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 3vw, 2.1rem);
+  text-transform: uppercase;
+}
+
+.verify-recipient {
+  margin: 0 0 1.25rem;
+  color: var(--muted);
+  font-size: 1rem;
+}
+
+.verify-recipient strong {
+  color: var(--text);
+}
+
+.verify-text-val {
+  font-size: 1.25rem;
+}
+
+.verify-meta {
+  color: var(--muted);
+  font-size: 0.86rem;
+  margin: 0.75rem 0 1.25rem;
+}
+
+.verify-preview {
+  margin-bottom: 1.25rem;
+}
+
+.verify-img {
+  width: 100%;
+  max-width: 720px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-strong);
+}
+
+.verify-actions {
+  justify-content: center;
+}
+
+/* --- Survival Typing Mode --- */
+.timer-btn.is-dimmed {
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+.survival-stage {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 1.1rem;
+}
+
+.survival-top-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.9rem;
+}
+
+.survival-diff-group,
+.survival-actions-top {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.survival-hud {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.4rem;
+  margin-bottom: 0.9rem;
+}
+
+.survival-lives-wrap {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.survival-lives {
+  display: flex;
+  gap: 0.35rem;
+}
+
+.life-bar {
+  width: 22px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--neon);
+  box-shadow: 0 0 8px var(--neon-glow);
+  transition: opacity 0.2s ease, background-color 0.2s ease;
+}
+
+.life-bar.is-lost {
+  background: var(--border-strong);
+  box-shadow: none;
+  opacity: 0.35;
+}
+
+.survival-arena {
+  position: relative;
+  height: 360px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  outline: none;
+  cursor: text;
+  user-select: none;
+}
+
+.survival-danger-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 28px;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--error), transparent);
+  opacity: 0.75;
+}
+
+.survival-tap-hint {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 6px;
+  text-align: center;
+  font-size: 0.76rem;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.survival-word {
+  position: absolute;
+  top: 0;
+  left: 0;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  padding: 0.28rem 0.65rem;
+  font-family: var(--font-mono);
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+  will-change: transform;
+}
+
+.survival-word.is-locked {
+  border-color: var(--accent);
+  box-shadow: 0 0 14px var(--neon-glow);
+}
+
+.survival-word.is-burst {
+  opacity: 0;
+  transform: scale(1.15);
+  transition: opacity 0.16s ease, transform 0.16s ease;
+}
+
+.sw-char.is-typed {
+  color: var(--accent);
+}
+
+.survival-overlay,
+.survival-gameover {
+  position: absolute;
+  inset: 0;
+  background: rgba(10, 10, 10, 0.9);
+  backdrop-filter: blur(4px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.9rem;
+  padding: 1.25rem;
+  z-index: 10;
+  overflow-y: auto;
+}
+
+.survival-overlay h3,
+.survival-gameover h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.survival-go-grid {
+  width: 100%;
+  max-width: 640px;
+  margin-bottom: 0.25rem;
+}
+
+@media (max-width: 768px) {
+  .survival-lives-wrap {
+    margin-left: 0;
+  }
+  .survival-arena {
+    height: 320px;
+  }
+}

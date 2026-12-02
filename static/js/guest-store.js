@@ -5,6 +5,7 @@
     GUEST_ID: "keyvora_guest_id",
     RESULTS: "keyvora_guest_results",
     KEY_STATS: "keyvora_guest_key_stats",
+    SURVIVAL: "keyvora_guest_survival",
     RPG: "keyvora_guest_rpg",
     BADGES: "keyvora_guest_badges",
   };
@@ -30,6 +31,8 @@
     { id: "master_cleared", name: "Master Level Cleared", desc: "Complete a Master level test" },
     { id: "marathon_300", name: "Marathon", desc: "Complete a 300-second (5-minute) test" },
     { id: "dev_debut", name: "Developer Mode Debut", desc: "Complete a Developer Mode test" },
+    { id: "cert_master", name: "Certificate Master", desc: "Earn your first verified typing certificate" },
+    { id: "survivor", name: "Survivor", desc: "Reach Wave 10 in Survival Mode" },
   ];
 
   function readJson(key, fallback) {
@@ -220,14 +223,85 @@
     return readJson(KEYS.RESULTS, []);
   }
 
+  function getGuestSurvivalScores() {
+    return readJson(KEYS.SURVIVAL, []);
+  }
+
+  function getGuestSurvivalBests() {
+    var rows = getGuestSurvivalScores();
+    var bests = {};
+    rows.forEach(function (r) {
+      if (!bests[r.level] || r.score > bests[r.level].score) {
+        bests[r.level] = r;
+      }
+    });
+    return bests;
+  }
+
+  function recordGuestSurvival(payload) {
+    getGuestId();
+    var rows = getGuestSurvivalScores();
+    rows.push(payload);
+    if (rows.length > 150) rows = rows.slice(rows.length - 150);
+    writeJson(KEYS.SURVIVAL, rows);
+
+    var rpg = readJson(KEYS.RPG, { xp: 0, level: 1, streak: 0, last_active_date: null });
+    var xpGained = 0;
+    if (payload.words_destroyed >= 5 && payload.duration_seconds >= 10 && payload.score > 0) {
+      var accFactor = Math.max(0.25, Math.min(1.0, payload.accuracy / 100));
+      xpGained = Math.max(10, Math.min(500, Math.round((payload.score / 25) * accFactor)));
+    }
+    rpg.xp += xpGained;
+    var lvlInfo = levelFromXp(rpg.xp);
+    rpg.level = lvlInfo.level;
+
+    var today = payload.client_date || localDateStr();
+    if (!rpg.last_active_date) {
+      rpg.streak = 1;
+    } else if (rpg.last_active_date !== today) {
+      var prevDate = new Date(rpg.last_active_date + "T00:00:00");
+      var curDate = new Date(today + "T00:00:00");
+      var diffDays = Math.round((curDate - prevDate) / 86400000);
+      rpg.streak = diffDays === 1 ? Math.max(1, rpg.streak) + 1 : 1;
+    }
+    rpg.last_active_date = today;
+    writeJson(KEYS.RPG, rpg);
+
+    var unlocked = readJson(KEYS.BADGES, {});
+    var newBadges = [];
+    if (
+      payload.wave >= 10 &&
+      payload.duration_seconds >= 10 &&
+      payload.words_destroyed >= 5 &&
+      !unlocked.survivor
+    ) {
+      unlocked.survivor = new Date().toISOString();
+      newBadges.push("survivor");
+      writeJson(KEYS.BADGES, unlocked);
+    }
+
+    return {
+      xp_gained: xpGained,
+      xp_total: rpg.xp,
+      player_level: rpg.level,
+      streak: rpg.streak,
+      new_badges: newBadges,
+    };
+  }
+
   function hasGuestData() {
-    return getGuestResults().length > 0 || getGuestHeatmap().length > 0;
+    return (
+      getGuestResults().length > 0 ||
+      getGuestHeatmap().length > 0 ||
+      getGuestSurvivalScores().length > 0
+    );
   }
 
   function exportForMerge() {
     return {
       results: getGuestResults(),
       key_stats: getGuestHeatmap(),
+      survival_scores: getGuestSurvivalScores(),
       client_date: localDateStr(),
     };
   }
@@ -236,6 +310,7 @@
     try {
       localStorage.removeItem(KEYS.RESULTS);
       localStorage.removeItem(KEYS.KEY_STATS);
+      localStorage.removeItem(KEYS.SURVIVAL);
       localStorage.removeItem(KEYS.RPG);
       localStorage.removeItem(KEYS.BADGES);
     } catch (e) {}
@@ -248,9 +323,11 @@
     localDateStr: localDateStr,
     levelFromXp: levelFromXp,
     recordGuestResult: recordGuestResult,
+    recordGuestSurvival: recordGuestSurvival,
     getGuestProfile: getGuestProfile,
     getGuestHeatmap: getGuestHeatmap,
     getGuestResults: getGuestResults,
+    getGuestSurvivalBests: getGuestSurvivalBests,
     hasGuestData: hasGuestData,
     exportForMerge: exportForMerge,
     clearAfterMerge: clearAfterMerge,

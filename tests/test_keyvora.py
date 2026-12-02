@@ -354,3 +354,198 @@ def test_db_rate_limiter_and_password_reset(client: TestClient) -> None:
         assert login_res.status_code == 200
     finally:
         db.close()
+
+
+# ---------------------------------------------------------------------------
+# Feature 1 & 2 Tests: Verified Certificates & Survival Mode
+# ---------------------------------------------------------------------------
+
+
+def test_certificate_signing_and_verification() -> None:
+    from app.certificates import (
+        generate_verification_id,
+        verify_verification_id_signature,
+    )
+
+    vid = generate_verification_id()
+    assert vid.startswith("KV-")
+    assert verify_verification_id_signature(vid) is True
+    # Tampered signature or random ID fails
+    assert verify_verification_id_signature(vid[:-1] + ("0" if vid[-1] != "0" else "1")) is False
+    assert verify_verification_id_signature("KV-DEADBEEF-0000000000") is False
+
+
+def test_certificate_access_rules_and_verify_page(client: TestClient) -> None:
+    import uuid
+    from app.database import SessionLocal
+    from app.models import Certificate
+    from app.security import auth_rate_limiter
+
+    db = SessionLocal()
+    try:
+        auth_rate_limiter.reset(db)
+        client.post("/auth/logout")
+
+        # Guest cannot create a certificate
+        guest_res = client.post("/api/certificates", json={"result_id": 1})
+        assert guest_res.status_code == 401
+
+        # User A signs up and records a 60s result
+        me = client.get("/api/me").json()
+        csrf = me["csrf_token"]
+        user_a = f"certa_{uuid.uuid4().hex[:8]}"
+        client.post(
+            "/auth/signup",
+            json={"username": user_a, "password": "password123", "csrf_token": csrf},
+        )
+        res_a = client.post(
+            "/api/results",
+            json={
+                "level": "learner",
+                "mode": "standard",
+                "duration": 60,
+                "wpm": 78.0,
+                "raw_wpm": 81.0,
+                "accuracy": 97.5,
+                "consistency": 90.0,
+                "correct_chars": 390,
+                "incorrect_chars": 8,
+                "extra_chars": 0,
+                "missed_chars": 0,
+                "client_test_id": f"c-{uuid.uuid4().hex}",
+            },
+        )
+        assert res_a.status_code == 201
+        result_id = res_a.json()["id"]
+
+        # Create certificate (one per result)
+        c1 = client.post("/api/certificates", json={"result_id": result_id})
+        assert c1.status_code == 201
+        vid = c1.json()["verification_id"]
+        assert "cert_master" in c1.json()["new_badges"]
+
+        c2 = client.post("/api/certificates", json={"result_id": result_id})
+        assert c2.status_code == 201
+        assert c2.json()["verification_id"] == vid
+
+        # PNG download works
+        img_res = client.get(f"/api/certificates/{vid}/image")
+        assert img_res.status_code == 200
+        assert img_res.headers["content-type"] == "image/png"
+        assert img_res.content[:4] == b"\x89PNG"
+
+        # Public verify page (valid, noindex, no email leaked)
+        v_valid = client.get(f"/verify/{vid}")
+        assert v_valid.status_code == 200
+        assert "VERIFIED CERTIFICATE" in v_valid.text
+        assert 'content="noindex, nofollow"' in v_valid.text
+        assert user_a in v_valid.text
+
+        # Invalid ID
+        v_bad = client.get("/verify/KV-00000000-0000000000")
+        assert v_bad.status_code == 200
+        assert "Certificate not found or invalid" in v_bad.text
+
+        # Revoked ID
+        cert_row = db.query(Certificate).filter(Certificate.verification_id == vid).first()
+        assert cert_row is not None
+        cert_row.revoked = True
+        db.commit()
+        v_revoked = client.get(f"/verify/{vid}")
+        assert v_revoked.status_code == 200
+        assert "This certificate has been revoked" in v_revoked.text
+
+        # User B cannot issue certificate for User A's result
+        client.post("/auth/logout")
+        csrf_b = client.get("/api/me").json()["csrf_token"]
+        user_b = f"certb_{uuid.uuid4().hex[:8]}"
+        client.post(
+            "/auth/signup",
+            json={"username": user_b, "password": "password123", "csrf_token": csrf_b},
+        )
+        forbidden = client.post("/api/certificates", json={"result_id": result_id})
+        assert forbidden.status_code == 404
+    finally:
+        db.close()
+
+
+def test_survival_validation_badges_and_guest_merge(client: TestClient) -> None:
+    import uuid
+    from app.database import SessionLocal
+    from app.security import auth_rate_limiter
+
+    db = SessionLocal()
+    try:
+        auth_rate_limiter.reset(db)
+
+        # Reject impossible wave/score
+        bad_wave = client.post(
+            "/api/survival/scores",
+            json={
+                "level": "beginner",
+                "score": 500,
+                "wave": 50,
+                "wpm": 60,
+                "accuracy": 95,
+                "words_destroyed": 6,
+                "longest_combo": 4,
+                "duration_seconds": 15,
+            },
+        )
+        assert bad_wave.status_code == 422
+
+        bad_score = client.post(
+            "/api/survival/scores",
+            json={
+                "level": "beginner",
+                "score": 999999,
+                "wave": 2,
+                "wpm": 60,
+                "accuracy": 95,
+                "words_destroyed": 10,
+                "longest_combo": 5,
+                "duration_seconds": 30,
+            },
+        )
+        assert bad_score.status_code == 422
+
+        # Signup and merge a Wave 10 guest survival score
+        client.post("/auth/logout")
+        csrf = client.get("/api/me").json()["csrf_token"]
+        uname = f"surv_{uuid.uuid4().hex[:8]}"
+        client.post(
+            "/auth/signup",
+            json={"username": uname, "password": "password123", "csrf_token": csrf},
+        )
+
+        score_id = f"s-{uuid.uuid4().hex}"
+        merge_payload = {
+            "results": [],
+            "key_stats": [],
+            "survival_scores": [
+                {
+                    "level": "learner",
+                    "score": 3200,
+                    "wave": 10,
+                    "wpm": 68.0,
+                    "accuracy": 94.0,
+                    "words_destroyed": 45,
+                    "longest_combo": 12,
+                    "duration_seconds": 95,
+                    "client_date": "2026-12-02",
+                    "client_score_id": score_id,
+                }
+            ],
+        }
+        m1 = client.post("/api/auth/merge-guest", json=merge_payload)
+        assert m1.status_code == 200
+        assert m1.json()["merged_count"] == 1
+
+        # High score and Survivor badge recorded
+        best = client.get("/api/survival/best").json()
+        assert best["bests"]["learner"]["score"] == 3200
+        prof = client.get("/api/profile").json()
+        unlocked = {b["id"] for b in prof["badges"] if b["unlocked"]}
+        assert "survivor" in unlocked
+    finally:
+        db.close()
