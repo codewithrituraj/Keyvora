@@ -32,6 +32,15 @@
   var togglePwBtn = document.getElementById("toggle-pw-btn");
   var authFormError = document.getElementById("auth-form-error");
   var authSubmitBtn = document.getElementById("auth-submit-btn");
+  var openForgotBtn = document.getElementById("open-forgot-btn");
+  var forgotForm = document.getElementById("forgot-form");
+  var forgotIdentifier = document.getElementById("forgot-identifier");
+  var forgotFormMsg = document.getElementById("forgot-form-msg");
+  var backToLoginBtn = document.getElementById("back-to-login-btn");
+  var resetForm = document.getElementById("reset-form");
+  var resetNewPw = document.getElementById("reset-new-pw");
+  var resetFormMsg = document.getElementById("reset-form-msg");
+  var resetTokenVal = "";
   var toastContainer = document.getElementById("toast-container");
 
   function showToast(message) {
@@ -60,6 +69,10 @@
 
   function setAuthMode(mode) {
     authMode = mode === "signup" ? "signup" : "login";
+    if (authForm) authForm.classList.remove("hidden");
+    if (forgotForm) forgotForm.classList.add("hidden");
+    if (resetForm) resetForm.classList.add("hidden");
+    if (openForgotBtn) openForgotBtn.classList.toggle("hidden", authMode !== "login");
     if (tabLogin) tabLogin.classList.toggle("is-active", authMode === "login");
     if (tabSignup) tabSignup.classList.toggle("is-active", authMode === "signup");
     if (authSubmitBtn) {
@@ -257,10 +270,91 @@
     });
   }
 
-  // Handle OAuth redirect query params
+  if (openForgotBtn && forgotForm && authForm) {
+    openForgotBtn.addEventListener("click", function () {
+      authForm.classList.add("hidden");
+      if (resetForm) resetForm.classList.add("hidden");
+      forgotForm.classList.remove("hidden");
+      if (forgotFormMsg) forgotFormMsg.classList.add("hidden");
+      if (forgotIdentifier) forgotIdentifier.focus();
+    });
+  }
+
+  if (backToLoginBtn) {
+    backToLoginBtn.addEventListener("click", function () {
+      setAuthMode("login");
+    });
+  }
+
+  if (forgotForm) {
+    forgotForm.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var ident = forgotIdentifier ? forgotIdentifier.value.trim() : "";
+      if (ident.length < 3) return;
+      fetch("/auth/forgot-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ identifier: ident, csrf_token: authState.csrf_token }),
+      })
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+          if (forgotFormMsg) {
+            forgotFormMsg.textContent = data.message || "Check your recovery email.";
+            forgotFormMsg.classList.remove("hidden");
+          }
+        })
+        .catch(function () {});
+    });
+  }
+
+  if (resetForm) {
+    resetForm.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var pw = resetNewPw ? resetNewPw.value : "";
+      if (pw.length < 6) {
+        if (resetFormMsg) {
+          resetFormMsg.textContent = "Password must be at least 6 characters.";
+          resetFormMsg.classList.remove("hidden");
+        }
+        return;
+      }
+      fetch("/auth/reset-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          token: resetTokenVal,
+          new_password: pw,
+          csrf_token: authState.csrf_token,
+        }),
+      })
+        .then(function (r) { return r.json().then(function (b) { return { ok: r.ok, b: b }; }); })
+        .then(function (res) {
+          if (!res.ok) {
+            if (resetFormMsg) {
+              resetFormMsg.textContent = res.b.detail || "Reset failed.";
+              resetFormMsg.classList.remove("hidden");
+            }
+            return;
+          }
+          closeModal();
+          loadMe().then(function () {
+            showToast(res.b.message || "Password updated.");
+          });
+        });
+    });
+  }
+
+  // Handle OAuth redirect & password reset query params
   loadMe().then(function () {
     var params = new URLSearchParams(window.location.search);
-    if (params.get("just_signed_in") === "1" && authState.authenticated) {
+    if (params.get("reset_token")) {
+      resetTokenVal = params.get("reset_token");
+      openModal();
+      if (authForm) authForm.classList.add("hidden");
+      if (forgotForm) forgotForm.classList.add("hidden");
+      if (resetForm) resetForm.classList.remove("hidden");
+      window.history.replaceState({}, "", window.location.pathname);
+    } else if (params.get("just_signed_in") === "1" && authState.authenticated) {
       mergeGuestIfAny().then(function () {
         refreshNavRPG();
         window.dispatchEvent(new CustomEvent("keyvora:authchange", { detail: authState }));

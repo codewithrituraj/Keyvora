@@ -21,6 +21,9 @@
   var timerBtns = document.querySelectorAll(".timer-btn");
   var devLangBar = document.getElementById("dev-lang-bar");
   var devLangBtns = document.querySelectorAll(".dev-lang-btn");
+  var devMobileKeys = document.getElementById("dev-mobile-keys");
+  var devTabBtn = document.getElementById("dev-tab-btn");
+  var devEnterBtn = document.getElementById("dev-enter-btn");
   var customPanel = document.getElementById("custom-panel");
   var customTextarea = document.getElementById("custom-textarea");
   var customCharCount = document.getElementById("custom-char-count");
@@ -146,6 +149,25 @@
     livePbEl.textContent = pb !== null ? Math.round(pb) + " wpm" : "—";
   }
 
+  function syncCloudPersonalBests() {
+    if (!window.KeyvoraAuth || !window.KeyvoraAuth.getState().authenticated) return;
+    fetch("/api/progress")
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (data) {
+        if (!data || !data.authenticated || !data.bests) return;
+        Object.keys(data.bests).forEach(function (k) {
+          var item = data.bests[k];
+          if (!item || typeof item.wpm !== "number") return;
+          var cur = getPersonalBest(item.level, item.duration);
+          if (cur === null || item.wpm > cur) {
+            setPersonalBest(item.level, item.duration, item.wpm);
+          }
+        });
+        updatePBDisplay();
+      })
+      .catch(function () {});
+  }
+
   function sanitizeCustomText(raw) {
     return String(raw || "")
       .replace(/[\u0000-\u001F\u007F]/g, " ")
@@ -207,6 +229,7 @@
     });
     if (customPanel) customPanel.classList.toggle("hidden", state.level !== "custom");
     if (devLangBar) devLangBar.classList.toggle("hidden", state.level !== "developer");
+    if (devMobileKeys) devMobileKeys.classList.toggle("hidden", state.level !== "developer");
     wordsViewport.classList.toggle("is-dev-mode", state.level === "developer");
     wordsList.classList.toggle("is-dev-list", state.level === "developer");
   }
@@ -943,7 +966,31 @@
     }
   });
 
+  if (devTabBtn) {
+    devTabBtn.addEventListener("click", function () {
+      if (state.level === "developer" && !state.finished) {
+        focusTest();
+        handleDevTab();
+      }
+    });
+  }
+
+  if (devEnterBtn) {
+    devEnterBtn.addEventListener("click", function () {
+      if (state.level === "developer" && !state.finished) {
+        focusTest();
+        handleDevChar("\n");
+      }
+    });
+  }
+
   if (mobileInput) {
+    mobileInput.addEventListener("keydown", function (e) {
+      if (state.level === "developer" && !state.finished && e.key === "Enter") {
+        e.preventDefault();
+        handleDevChar("\n");
+      }
+    });
     mobileInput.addEventListener("input", function () {
       var val = mobileInput.value;
       mobileInput.value = "";
@@ -1058,7 +1105,14 @@
     if (!state.finished) updateCaret();
   });
 
+  window.addEventListener("keyvora:authchange", function (e) {
+    if (e.detail && e.detail.authenticated) {
+      syncCloudPersonalBests();
+    }
+  });
+
   state.duration = loadSavedDuration();
   syncActivePills();
   resetTest(false);
+  syncCloudPersonalBests();
 })();

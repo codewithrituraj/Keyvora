@@ -10,7 +10,7 @@ from fastapi import Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models import User
+from app.models import RateLimitBucket, User
 
 _ph = PasswordHasher()
 
@@ -64,28 +64,60 @@ class SlidingWindowRateLimiter:
         self.window_seconds = window_seconds
         self._hits: dict[str, deque[float]] = defaultdict(deque)
 
-    def check(self, request: Request, scope: str) -> None:
-        """Raise 429 if client IP exceeds allowed requests in the window."""
+    def check(self, request: Request, scope: str, db: Session | None = None) -> None:
+        """Raise 429 if client IP exceeds allowed requests in the window (DB-backed when available)."""
         forwarded = request.headers.get("x-forwarded-for", "")
         ip = forwarded.split(",")[0].strip() if forwarded else (
             request.client.host if request.client else "unknown"
         )
-        key = f"{scope}:{ip}"
-        now = time.monotonic()
-        bucket = self._hits[key]
+        key = f"{scope}:{ip}"[:128]
+        now = time.time()
+
+        if db is not None:
+            try:
+                bucket = (
+                    db.query(RateLimitBucket)
+                    .filter(RateLimitBucket.bucket_key == key)
+                    .first()
+                )
+                if bucket is None or (now - bucket.window_start) >= self.window_seconds:
+                    if bucket is None:
+                        db.add(RateLimitBucket(bucket_key=key, window_start=now, count=1))
+                    else:
+                        bucket.window_start = now
+                        bucket.count = 1
+                    db.commit()
+                    return
+                if bucket.count >= self.max_requests:
+                    raise HTTPException(
+                        status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                        detail="Too many attempts. Please wait a minute and try again.",
+                    )
+                bucket.count += 1
+                db.commit()
+                return
+            except HTTPException:
+                raise
+            except Exception:
+                db.rollback()
+
+        bucket_q = self._hits[key]
         cutoff = now - self.window_seconds
-        while bucket and bucket[0] < cutoff:
-            bucket.popleft()
-        if len(bucket) >= self.max_requests:
+        while bucket_q and bucket_q[0] < cutoff:
+            bucket_q.popleft()
+        if len(bucket_q) >= self.max_requests:
             raise HTTPException(
                 status_code=status.HTTP_429_TOO_MANY_REQUESTS,
                 detail="Too many attempts. Please wait a minute and try again.",
             )
-        bucket.append(now)
+        bucket_q.append(now)
 
-    def reset(self) -> None:
+    def reset(self, db: Session | None = None) -> None:
         """Clear rate limit buckets (used in tests)."""
         self._hits.clear()
+        if db is not None:
+            db.query(RateLimitBucket).delete()
+            db.commit()
 
 
 auth_rate_limiter = SlidingWindowRateLimiter(max_requests=15, window_seconds=60)

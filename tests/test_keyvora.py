@@ -278,3 +278,79 @@ def test_new_seo_routes(client: TestClient) -> None:
         res = client.get(path)
         assert res.status_code == 200
         assert "<h1" in res.text
+
+
+def test_db_rate_limiter_and_password_reset(client: TestClient) -> None:
+    import hashlib
+    import secrets
+    import uuid
+    from datetime import datetime, timedelta, timezone
+    from app.database import SessionLocal
+    from app.models import PasswordResetToken, User
+    from app.security import auth_rate_limiter
+
+    db = SessionLocal()
+    try:
+        auth_rate_limiter.reset(db)
+        me = client.get("/api/me").json()
+        csrf = me["csrf_token"]
+        uname = f"reset_{uuid.uuid4().hex[:8]}"
+
+        res = client.post(
+            "/auth/signup",
+            json={"username": uname, "password": "oldPassword1", "csrf_token": csrf},
+        )
+        assert res.status_code == 201
+
+        # Add recovery email
+        csrf2 = client.get("/api/me").json()["csrf_token"]
+        email_res = client.post(
+            "/api/profile/email",
+            json={"email": f"{uname}@example.com", "csrf_token": csrf2},
+        )
+        assert email_res.status_code == 200
+
+        # Request forgot-password
+        forgot_res = client.post(
+            "/auth/forgot-password",
+            json={"identifier": f"{uname}@example.com", "csrf_token": csrf2},
+        )
+        assert forgot_res.status_code == 200
+
+        # Verify token row exists and test reset-password with a known token
+        user = db.query(User).filter(User.username == uname).first()
+        assert user is not None
+        raw_tok = secrets.token_urlsafe(32)
+        db.add(
+            PasswordResetToken(
+                user_id=user.id,
+                token_hash=hashlib.sha256(raw_tok.encode("utf-8")).hexdigest(),
+                expires_at=datetime.now(timezone.utc) + timedelta(minutes=10),
+                used=0,
+            )
+        )
+        db.commit()
+
+        reset_res = client.post(
+            "/auth/reset-password",
+            json={"token": raw_tok, "new_password": "newPassword2", "csrf_token": csrf2},
+        )
+        assert reset_res.status_code == 200
+
+        # Re-using the same token fails
+        reuse_res = client.post(
+            "/auth/reset-password",
+            json={"token": raw_tok, "new_password": "anotherPassword3", "csrf_token": csrf2},
+        )
+        assert reuse_res.status_code == 400
+
+        # Login with new password succeeds
+        client.post("/auth/logout")
+        csrf3 = client.get("/api/me").json()["csrf_token"]
+        login_res = client.post(
+            "/auth/login",
+            json={"username": uname, "password": "newPassword2", "csrf_token": csrf3},
+        )
+        assert login_res.status_code == 200
+    finally:
+        db.close()

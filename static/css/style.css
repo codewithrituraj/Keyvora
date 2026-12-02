@@ -1797,3 +1797,37 @@ body.typing-active .site-footer {
     transition-duration: 0.001ms !important;
   }
 }
+
+
+.link-btn {
+  background: transparent;
+  border: none;
+  color: var(--muted);
+  font-size: 0.82rem;
+  text-decoration: underline;
+  cursor: pointer;
+  align-self: center;
+  padding: 0.2rem 0.4rem;
+}
+
+.link-btn:hover {
+  color: var(--accent);
+}
+
+.dev-mobile-keys {
+  display: none;
+  justify-content: center;
+  gap: 0.65rem;
+  margin-top: 0.75rem;
+}
+
+.dev-mobile-btn {
+  padding: 0.4rem 0.9rem;
+  font-size: 0.82rem;
+}
+
+@media (max-width: 768px) {
+  .dev-mobile-keys {
+    display: flex;
+  }
+}

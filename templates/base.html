@@ -35,8 +35,8 @@
     })();
   </script>
 
-  <link rel="stylesheet" href="/static/css/tokens.css?v=3">
-  <link rel="stylesheet" href="/static/css/style.css?v=3">
+  <link rel="stylesheet" href="/static/css/tokens.css?v=4">
+  <link rel="stylesheet" href="/static/css/style.css?v=4">
   <script type="application/ld+json">{{ json_ld | safe }}</script>
 </head>
 <body>
@@ -177,6 +177,26 @@
         <p class="form-error hidden" id="auth-form-error" role="alert"></p>
 
         <button type="submit" class="primary-btn full-width-btn" id="auth-submit-btn">Log in</button>
+        <button type="button" class="link-btn" id="open-forgot-btn">Forgot password?</button>
+      </form>
+
+      <form id="forgot-form" class="auth-form hidden" novalidate>
+        <div class="form-field">
+          <label for="forgot-identifier">Username or recovery email</label>
+          <input type="text" id="forgot-identifier" required placeholder="e.g. swift_typist or you@example.com">
+        </div>
+        <p class="form-error hidden" id="forgot-form-msg" role="status"></p>
+        <button type="submit" class="primary-btn full-width-btn">Send reset link</button>
+        <button type="button" class="link-btn" id="back-to-login-btn">Back to Log in</button>
+      </form>
+
+      <form id="reset-form" class="auth-form hidden" novalidate>
+        <div class="form-field">
+          <label for="reset-new-pw">New password</label>
+          <input type="password" id="reset-new-pw" minlength="6" maxlength="128" required placeholder="At least 6 characters">
+        </div>
+        <p class="form-error hidden" id="reset-form-msg" role="status"></p>
+        <button type="submit" class="primary-btn full-width-btn">Set new password</button>
       </form>
     </div>
   </div>

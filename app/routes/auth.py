@@ -1,5 +1,11 @@
 """Authentication routes: Google OAuth 2.0 / OIDC, username+password, logout, and guest merge."""
 
+from datetime import datetime, timedelta, timezone
+from email.message import EmailMessage
+import hashlib
+import secrets
+import smtplib
+
 from authlib.integrations.starlette_client import OAuth
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.responses import RedirectResponse
@@ -9,8 +15,11 @@ from app.config import settings
 from app.database import get_db
 from app.models import (
     EmailUpdatePayload,
+    ForgotPasswordPayload,
     GuestMergePayload,
     LoginPayload,
+    PasswordResetToken,
+    ResetPasswordPayload,
     Result,
     SignupPayload,
     User,
@@ -94,7 +103,7 @@ def signup(
     db: Session | None = Depends(get_db),
 ) -> dict:
     """Create an account with username + password only."""
-    auth_rate_limiter.check(request, "signup")
+    auth_rate_limiter.check(request, "signup", db)
     verify_csrf_token(request, payload.csrf_token)
     session_db = _ensure_db(db)
 
@@ -140,7 +149,7 @@ def login(
     db: Session | None = Depends(get_db),
 ) -> dict:
     """Authenticate with username + password."""
-    auth_rate_limiter.check(request, "login")
+    auth_rate_limiter.check(request, "login", db)
     verify_csrf_token(request, payload.csrf_token)
     session_db = _ensure_db(db)
 
@@ -302,3 +311,116 @@ def update_recovery_email(
     user.email = payload.email
     session_db.commit()
     return {"email": user.email, "saved": True}
+
+
+def _send_reset_email(to_email: str, reset_url: str) -> bool:
+    """Send password reset email via SMTP when configured; returns True if sent."""
+    if not settings.smtp_host:
+        return False
+    msg = EmailMessage()
+    msg["Subject"] = "Reset your Keyvora password"
+    msg["From"] = settings.smtp_from or settings.smtp_user or "noreply@keyvora.app"
+    msg["To"] = to_email
+    msg.set_content(
+        f"Click the link below to reset your Keyvora password (expires in 15 minutes):\n\n"
+        f"{reset_url}\n\n"
+        f"If you did not request this, you can safely ignore this email."
+    )
+    with smtplib.SMTP(settings.smtp_host, settings.smtp_port, timeout=10) as server:
+        server.starttls()
+        if settings.smtp_user and settings.smtp_password:
+            server.login(settings.smtp_user, settings.smtp_password)
+        server.send_message(msg)
+    return True
+
+
+@router.post("/auth/forgot-password")
+def forgot_password(
+    payload: ForgotPasswordPayload,
+    request: Request,
+    db: Session | None = Depends(get_db),
+) -> dict:
+    """Generate a single-use password reset token and email it if SMTP is configured."""
+    auth_rate_limiter.check(request, "forgot", db)
+    verify_csrf_token(request, payload.csrf_token)
+    session_db = _ensure_db(db)
+
+    ident = payload.identifier.strip()
+    user = (
+        session_db.query(User)
+        .filter((User.username.ilike(ident)) | (User.email == ident.lower()))
+        .first()
+    )
+    if user is not None and user.email:
+        raw_token = secrets.token_urlsafe(32)
+        token_hash = hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
+        expires_at = datetime.now(timezone.utc) + timedelta(minutes=15)
+        session_db.add(
+            PasswordResetToken(
+                user_id=user.id,
+                token_hash=token_hash,
+                expires_at=expires_at,
+                used=0,
+            )
+        )
+        session_db.commit()
+        reset_url = f"{_resolved_base_url(request)}/?reset_token={raw_token}"
+        try:
+            _send_reset_email(user.email, reset_url)
+        except Exception:
+            pass
+
+    return {
+        "ok": True,
+        "message": "If an account with a recovery email exists, a reset link has been sent.",
+    }
+
+
+@router.post("/auth/reset-password")
+def reset_password(
+    payload: ResetPasswordPayload,
+    request: Request,
+    db: Session | None = Depends(get_db),
+) -> dict:
+    """Verify a password reset token and update the user's password."""
+    auth_rate_limiter.check(request, "reset", db)
+    verify_csrf_token(request, payload.csrf_token)
+    session_db = _ensure_db(db)
+
+    token_hash = hashlib.sha256(payload.token.encode("utf-8")).hexdigest()
+    record = (
+        session_db.query(PasswordResetToken)
+        .filter(
+            PasswordResetToken.token_hash == token_hash,
+            PasswordResetToken.used == 0,
+        )
+        .first()
+    )
+    now = datetime.now(timezone.utc)
+    if record is None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid or expired password reset link.",
+        )
+
+    exp = record.expires_at
+    if exp.tzinfo is None:
+        exp = exp.replace(tzinfo=timezone.utc)
+    if exp < now:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="This password reset link has expired.",
+        )
+
+    user = session_db.query(User).filter(User.id == record.user_id).first()
+    if user is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Account not found.",
+        )
+
+    user.password_hash = hash_password(payload.new_password)
+    record.used = 1
+    session_db.commit()
+    request.session["user_id"] = user.id
+    return {"ok": True, "message": "Password updated and signed in."}

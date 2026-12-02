@@ -266,3 +266,42 @@ class HealthResponse(BaseModel):
     version: str
     database_enabled: bool
     google_oauth_enabled: bool = False
+
+
+class RateLimitBucket(Base):
+    """Serverless-safe per-IP rate limit bucket stored in the database."""
+
+    __tablename__ = "rate_limits"
+
+    bucket_key: Mapped[str] = mapped_column(String(128), primary_key=True)
+    window_start: Mapped[float] = mapped_column(Float, nullable=False)
+    count: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+
+
+class PasswordResetToken(Base):
+    """Hashed single-use password reset token."""
+
+    __tablename__ = "password_reset_tokens"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True, nullable=False, index=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    used: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+
+
+class ForgotPasswordPayload(BaseModel):
+    """Request a password reset email for an account with a recovery email."""
+
+    identifier: str = Field(..., min_length=3, max_length=255)
+    csrf_token: str = Field(..., min_length=8)
+
+
+class ResetPasswordPayload(BaseModel):
+    """Complete a password reset using a valid reset token."""
+
+    token: str = Field(..., min_length=16, max_length=128)
+    new_password: str = Field(..., min_length=6, max_length=128)
+    csrf_token: str = Field(..., min_length=8)
