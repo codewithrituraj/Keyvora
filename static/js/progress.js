@@ -21,6 +21,7 @@
   var heatmapTipEl = document.getElementById("cumulative-heatmap-tip");
   var bestsGrid = document.getElementById("bests-grid");
   var survivalBestsGrid = document.getElementById("survival-bests-grid");
+  var certificatesList = document.getElementById("certificates-list");
   var badgesGrid = document.getElementById("badges-grid");
   var recentBody = document.getElementById("recent-tests-body");
 
@@ -241,6 +242,36 @@
         tr.appendChild(certTd);
         recentBody.appendChild(tr);
       });
+    }
+
+    if (certificatesList) {
+      var certs = prog.certificates || [];
+      certificatesList.innerHTML = "";
+      if (!certs.length) {
+        certificatesList.innerHTML =
+          '<p class="xp-subtext">Complete any 60s+ test while signed in, then click "Get certificate" on the results screen or in Recent Tests below.</p>';
+      } else {
+        certs.forEach(function (c) {
+          var card = document.createElement("div");
+          card.className = "best-card";
+          card.innerHTML =
+            '<span class="best-label">' + c.level + " · " + c.duration + "s · " + c.date + "</span>" +
+            '<strong class="best-wpm">' + c.wpm + " WPM</strong>" +
+            '<span class="best-acc">' + c.accuracy + "% acc · " + c.verification_id + "</span>";
+          var actions = document.createElement("div");
+          actions.className = "table-cert-actions";
+          actions.style.marginTop = "0.5rem";
+          if (window.KeyvoraCerts) {
+            window.KeyvoraCerts.renderIssuedButtons(actions, {
+              verification_id: c.verification_id,
+              image_url: "/api/certificates/" + c.verification_id + "/image",
+              verify_url: window.location.origin + "/verify/" + c.verification_id,
+            });
+          }
+          card.appendChild(actions);
+          certificatesList.appendChild(card);
+        });
+      }
     }
   }
 

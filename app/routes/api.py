@@ -247,6 +247,27 @@ def get_progress(
         "timeline": timeline,
         "calendar": dict(calendar),
         "recent": recent,
+        "certificates": [
+            {
+                "verification_id": c.verification_id,
+                "result_id": c.result_id,
+                "wpm": round(r.wpm),
+                "accuracy": round(r.accuracy, 1),
+                "level": f"{r.level} ({r.language})" if r.language else r.level,
+                "duration": r.duration,
+                "date": r.created_at.strftime("%Y-%m-%d"),
+            }
+            for r in recent_rows
+            for c in (
+                db.query(Certificate)
+                .filter(
+                    Certificate.user_id == user.id,
+                    Certificate.revoked == False,  # noqa: E712
+                )
+                .all()
+            )
+            if c.result_id == r.id
+        ],
     }
 
 

@@ -75,7 +75,11 @@ body {
   to { transform: translate3d(18px, -10px, 0); }
 }
 
-.site-header,
+.site-header {
+  position: relative;
+  z-index: 30;
+}
+
 .main-content,
 .site-footer {
   position: relative;
