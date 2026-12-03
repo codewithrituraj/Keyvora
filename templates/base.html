@@ -36,8 +36,8 @@
     })();
   </script>
 
-  <link rel="stylesheet" href="/static/css/tokens.css?v=6">
-  <link rel="stylesheet" href="/static/css/style.css?v=6">
+  <link rel="stylesheet" href="/static/css/tokens.css?v=7">
+  <link rel="stylesheet" href="/static/css/style.css?v=7">
   <script type="application/ld+json">{{ json_ld | safe }}</script>
 </head>
 <body>
@@ -70,6 +70,7 @@
 
         <nav class="main-nav" id="primary-nav" aria-label="Primary Navigation">
           <a href="/" class="nav-link {% if page.is_test_page %}is-active{% endif %}">Test</a>
+          <a href="/battle" class="nav-link {% if page.path and (page.path.startswith('/battle') or page.path == '/typing-battle') %}is-active{% endif %}">Battle</a>
           <a href="/progress" class="nav-link {% if page.path == '/progress' %}is-active{% endif %}">My Progress</a>
           <a href="/about" class="nav-link {% if page.path == '/about' %}is-active{% endif %}">About</a>
 

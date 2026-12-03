@@ -295,6 +295,53 @@
     });
   }
 
+  function renderBattleStats(data) {
+    var guestHint = document.getElementById("battle-guest-hint");
+    var statsContent = document.getElementById("battle-stats-content");
+    if (!guestHint || !statsContent) return;
+
+    if (!data || !data.authenticated) {
+      guestHint.classList.remove("hidden");
+      statsContent.classList.add("hidden");
+      return;
+    }
+    guestHint.classList.add("hidden");
+    statsContent.classList.remove("hidden");
+
+    var playedEl = document.getElementById("bat-played");
+    var wlEl = document.getElementById("bat-wl");
+    var winrateEl = document.getElementById("bat-winrate");
+    var bestWpmEl = document.getElementById("bat-best-wpm");
+    var bodyEl = document.getElementById("recent-battles-body");
+
+    if (playedEl) playedEl.textContent = String(data.battles_played || 0);
+    if (wlEl) wlEl.textContent = (data.wins || 0) + " / " + (data.losses || 0);
+    if (winrateEl) winrateEl.textContent = (data.win_rate || 0) + "%";
+    if (bestWpmEl) bestWpmEl.textContent = String(Math.round(data.best_wpm || 0));
+
+    if (!bodyEl) return;
+    bodyEl.innerHTML = "";
+    var battles = data.recent_battles || [];
+    if (!battles.length) {
+      bodyEl.innerHTML = '<tr><td colspan="6" class="xp-subtext">No battles recorded yet.</td></tr>';
+      return;
+    }
+    battles.forEach(function (b) {
+      var tr = document.createElement("tr");
+      var modeLabel = b.mode === "timed" ? ("Timed " + (b.duration || 60) + "s") : "Race";
+      var lvlLabel = b.language ? (b.level + " (" + b.language + ")") : b.level;
+      var dateStr = b.finished_at ? new Date(b.finished_at).toLocaleDateString() : "";
+      tr.innerHTML =
+        '<td><span class="battle-res-badge is-' + b.result + '">' + b.result.toUpperCase() + "</span></td>" +
+        "<td>" + (b.opponent_name || "Opponent") + " (" + Math.round(b.opponent_wpm || 0) + " WPM)</td>" +
+        "<td>" + lvlLabel + " · " + modeLabel + "</td>" +
+        "<td><strong>" + Math.round(b.wpm) + "</strong></td>" +
+        "<td>" + Math.round(b.accuracy) + "%</td>" +
+        "<td>" + dateStr + "</td>";
+      bodyEl.appendChild(tr);
+    });
+  }
+
   function loadAll() {
     var auth = window.KeyvoraAuth ? window.KeyvoraAuth.getState() : { authenticated: false };
     var isAuth = Boolean(auth && auth.authenticated);
@@ -311,6 +358,7 @@
         fetch("/api/progress?granularity=" + currentGran).then(function (r) { return r.json(); }),
         fetch("/api/heatmap").then(function (r) { return r.json(); }),
         fetch("/api/survival/best").then(function (r) { return r.json(); }),
+        fetch("/api/battle/stats").then(function (r) { return r.json(); }),
       ]).then(function (res) {
         renderProfile(res[0]);
         renderProgress(res[1]);
@@ -318,6 +366,7 @@
           window.KeyvoraHeatmap.render(heatmapEl, heatmapTipEl, res[2].keys || []);
         }
         renderSurvivalBests(res[3].bests || {});
+        renderBattleStats(res[4]);
       });
     } else if (window.KeyvoraGuestStore) {
       renderProfile(window.KeyvoraGuestStore.getGuestProfile());
@@ -330,6 +379,7 @@
         );
       }
       renderSurvivalBests(window.KeyvoraGuestStore.getGuestSurvivalBests());
+      renderBattleStats({ authenticated: false });
     }
   }
 

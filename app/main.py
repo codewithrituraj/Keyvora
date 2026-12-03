@@ -10,6 +10,7 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from app.config import STATIC_DIR, settings
 from app.database import init_db
+from app.battle import routes as battle_routes
 from app.routes import api, auth, certificates, pages, survival
 from app.seo import INTERNAL_LINKS, PageSEO
 
@@ -57,6 +58,7 @@ app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 app.include_router(auth.router)
 app.include_router(certificates.router)
 app.include_router(survival.router)
+app.include_router(battle_routes.router)
 app.include_router(api.router)
 app.include_router(pages.router)
 

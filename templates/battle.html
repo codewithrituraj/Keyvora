@@ -1,0 +1,248 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section
+  class="battle-page"
+  id="battle-page"
+  data-initial-room="{{ initial_room_code or '' }}"
+>
+  <div class="battle-top-header">
+    <div>
+      <span class="hero-kicker">REAL-TIME 1V1 · PRIVATE ROOMS</span>
+      <h1 class="battle-h1">{{ page.h1 }}</h1>
+      <p class="hero-subtitle">{{ page.subtitle }}</p>
+    </div>
+    <div class="battle-conn-pill" id="battle-conn-pill" aria-live="polite">
+      <span class="conn-dot" id="battle-conn-dot"></span>
+      <span id="battle-conn-text">Offline</span>
+    </div>
+  </div>
+
+  <!-- Global Error / Status Banner -->
+  <div class="battle-alert hidden" id="battle-alert" role="alert"></div>
+
+  <!-- 1. LANDING VIEW: Create or Join Room -->
+  <div class="battle-landing" id="battle-landing">
+    <div class="battle-guest-name-bar" id="battle-name-bar">
+      <label for="battle-display-name" class="battle-field-label">Your Display Name</label>
+      <input
+        type="text"
+        id="battle-display-name"
+        class="battle-input"
+        maxlength="24"
+        placeholder="Guest-4821"
+        autocomplete="off"
+      >
+      <span class="xp-subtext" id="battle-name-hint">Guests get an editable name; signed-in users use their profile name.</span>
+    </div>
+
+    <div class="battle-cards-grid">
+      <!-- Create Room Card -->
+      <article class="progress-card battle-card">
+        <h2>Create Room</h2>
+        <p class="xp-subtext">Pick difficulty &amp; mode, then invite a friend with your 6-character code.</p>
+
+        <div class="battle-form-group">
+          <span class="battle-field-label">Level</span>
+          <div class="pill-group" id="battle-level-group" role="group" aria-label="Battle level">
+            <button type="button" class="pill-btn is-active" data-level="beginner">Beginner</button>
+            <button type="button" class="pill-btn" data-level="learner">Learner</button>
+            <button type="button" class="pill-btn" data-level="master">Master</button>
+            <button type="button" class="pill-btn" data-level="developer">Developer</button>
+          </div>
+        </div>
+
+        <div class="battle-form-group hidden" id="battle-dev-lang-group">
+          <span class="battle-field-label">Language</span>
+          <div class="pill-group" id="battle-lang-group" role="group" aria-label="Developer language">
+            {% for lang in dev_languages %}
+              <button
+                type="button"
+                class="pill-btn {% if lang.id == 'python' %}is-active{% endif %}"
+                data-lang="{{ lang.id }}"
+              >{{ lang.label }}</button>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div class="battle-form-group">
+          <span class="battle-field-label">Mode</span>
+          <div class="pill-group" id="battle-mode-group" role="group" aria-label="Battle mode">
+            <button type="button" class="pill-btn is-active" data-mode="race">Race to finish</button>
+            <button type="button" class="pill-btn" data-mode="timed" data-duration="30">Timed · 30s</button>
+            <button type="button" class="pill-btn" data-mode="timed" data-duration="60">Timed · 60s</button>
+          </div>
+        </div>
+
+        <button type="button" class="primary-btn battle-cta-btn" id="create-room-btn">
+          Create Private Room
+        </button>
+      </article>
+
+      <!-- Join Room Card -->
+      <article class="progress-card battle-card">
+        <h2>Join Room</h2>
+        <p class="xp-subtext">Enter the 6-character code shared by your opponent.</p>
+
+        <form id="join-room-form" class="battle-join-form">
+          <label for="join-room-code" class="battle-field-label">Room Code</label>
+          <input
+            type="text"
+            id="join-room-code"
+            class="battle-input battle-code-input"
+            maxlength="6"
+            placeholder="AB3K9Z"
+            value="{{ initial_room_code or '' }}"
+            autocomplete="off"
+            spellcheck="false"
+            required
+          >
+          <button type="submit" class="primary-btn battle-cta-btn" id="join-room-btn">
+            Join Room
+          </button>
+        </form>
+      </article>
+    </div>
+  </div>
+
+  <!-- 2. LOBBY VIEW -->
+  <section class="progress-card battle-lobby hidden" id="battle-lobby" aria-label="Battle lobby">
+    <div class="lobby-top">
+      <div>
+        <span class="battle-field-label">ROOM CODE</span>
+        <div class="lobby-code-row">
+          <strong class="lobby-code" id="lobby-room-code">------</strong>
+          <button type="button" class="secondary-btn" id="copy-code-btn">Copy code</button>
+          <button type="button" class="secondary-btn" id="copy-link-btn">Copy invite link</button>
+        </div>
+        <p class="xp-subtext" id="lobby-settings-label">Beginner · Race to finish</p>
+      </div>
+      <button type="button" class="secondary-btn" id="lobby-leave-btn">Leave</button>
+    </div>
+
+    <div class="lobby-players-grid">
+      <div class="lobby-player-card" id="lobby-slot-you">
+        <span class="lobby-slot-tag">YOU</span>
+        <strong class="lobby-player-name" id="lobby-you-name">You</strong>
+        <span class="lobby-ready-pill" id="lobby-you-ready">Not Ready</span>
+      </div>
+      <div class="lobby-player-card" id="lobby-slot-opp">
+        <span class="lobby-slot-tag">OPPONENT</span>
+        <strong class="lobby-player-name" id="lobby-opp-name">Waiting for opponent…</strong>
+        <span class="lobby-ready-pill" id="lobby-opp-ready">Waiting</span>
+      </div>
+    </div>
+
+    <div class="lobby-actions">
+      <button type="button" class="primary-btn battle-ready-btn" id="ready-toggle-btn">
+        Ready Up
+      </button>
+      <p class="xp-subtext" id="lobby-status-hint">Waiting for both players to ready up.</p>
+    </div>
+  </section>
+
+  <!-- 3. COUNTDOWN OVERLAY -->
+  <div class="battle-countdown hidden" id="battle-countdown" aria-live="assertive">
+    <div class="countdown-box">
+      <span class="countdown-label">GET READY</span>
+      <strong class="countdown-num" id="countdown-num">3</strong>
+    </div>
+  </div>
+
+  <!-- 4. RACE ARENA VIEW -->
+  <section class="battle-arena hidden" id="battle-arena" aria-label="Typing battle race">
+    <!-- Compact dual neon progress bars -->
+    <div class="battle-bars-card">
+      <div class="battle-bar-row">
+        <div class="battle-bar-meta">
+          <span class="battle-bar-name" id="race-you-name">You</span>
+          <span class="battle-bar-stats">
+            <strong id="race-you-wpm">0</strong> WPM · <span id="race-you-pct">0%</span>
+          </span>
+        </div>
+        <div class="battle-progress-track">
+          <div class="battle-progress-fill is-you" id="race-you-fill" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <div class="battle-bar-row">
+        <div class="battle-bar-meta">
+          <span class="battle-bar-name" id="race-opp-name">Opponent</span>
+          <span class="battle-bar-stats">
+            <strong id="race-opp-wpm">0</strong> WPM · <span id="race-opp-pct">0%</span>
+          </span>
+        </div>
+        <div class="battle-progress-track">
+          <div class="battle-progress-fill is-opp" id="race-opp-fill" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <div class="battle-race-meta-row">
+        <span id="race-mode-pill" class="xp-subtext">Race to finish</span>
+        <span class="battle-timer" id="race-timer">0s</span>
+      </div>
+    </div>
+
+    <!-- Typing Passage Viewport (reusing Keyvora styles) -->
+    <div
+      class="words-viewport battle-viewport"
+      id="battle-viewport"
+      tabindex="0"
+      role="application"
+      aria-label="Battle typing area. Tap or type to race."
+    >
+      <input
+        type="text"
+        id="battle-mobile-input"
+        class="mobile-input"
+        autocomplete="off"
+        autocorrect="off"
+        autocapitalize="off"
+        spellcheck="false"
+        aria-label="Battle mobile typing input"
+      >
+      <div class="words-track" id="battle-words-track">
+        <div class="caret" id="battle-caret" aria-hidden="true"></div>
+        <div class="words-list" id="battle-words-list"></div>
+      </div>
+      <div class="focus-overlay hidden" id="battle-focus-overlay">
+        <span class="focus-msg-desktop">Click here or type to continue</span>
+        <span class="focus-msg-mobile">Tap here to open keyboard</span>
+      </div>
+    </div>
+
+    <div class="test-controls">
+      <span class="xp-subtext" id="battle-race-hint">Accuracy of 90%+ required to win Race mode immediately.</span>
+      <button type="button" class="secondary-btn" id="race-leave-btn">Forfeit &amp; Leave</button>
+    </div>
+  </section>
+
+  <!-- 5. RESULTS VIEW -->
+  <section class="results-panel battle-results hidden" id="battle-results" aria-label="Battle results">
+    <div class="results-header">
+      <div>
+        <span class="hero-kicker" id="battle-result-reason">BATTLE COMPLETE</span>
+        <h2 class="results-title" id="battle-winner-banner">You Won!</h2>
+      </div>
+      <div class="xp-gain-pill hidden" id="battle-xp-pill">+0 XP</div>
+    </div>
+
+    <div class="battle-results-grid" id="battle-results-cards"></div>
+
+    <div class="guest-banner hidden" id="battle-guest-banner">
+      <span>Sign in to save your battle history, win rate, XP, and badges.</span>
+      <button type="button" class="primary-btn banner-btn" id="battle-signin-btn">Sign in</button>
+    </div>
+
+    <div class="results-actions">
+      <button type="button" class="primary-btn" id="rematch-btn">Rematch</button>
+      <button type="button" class="secondary-btn" id="results-leave-btn">Leave</button>
+      <span class="xp-subtext" id="rematch-status-text"></span>
+    </div>
+  </section>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/battle.js?v=1" defer></script>
+{% endblock %}

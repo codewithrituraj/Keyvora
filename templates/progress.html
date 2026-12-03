@@ -103,6 +103,40 @@
     </div>
   </section>
 
+  <!-- 1v1 Battle Stats & History -->
+  <section class="progress-card" id="battle-stats-card">
+    <div class="card-header-row">
+      <h2>1v1 Battle Stats &amp; History</h2>
+      <a href="/battle" class="secondary-btn">Play Battle</a>
+    </div>
+    <p class="xp-subtext hidden" id="battle-guest-hint">Sign in to save your battle history, win rate, and battle badges.</p>
+    <div id="battle-stats-content">
+      <div class="results-grid battle-summary-grid" id="battle-summary-grid">
+        <div class="result-card"><span class="result-label">Battles</span><span class="result-num" id="bat-played">0</span></div>
+        <div class="result-card"><span class="result-label">Wins / Losses</span><span class="result-num" id="bat-wl">0 / 0</span></div>
+        <div class="result-card"><span class="result-label">Win Rate</span><span class="result-num" id="bat-winrate">0%</span></div>
+        <div class="result-card"><span class="result-label">Best Battle WPM</span><span class="result-num" id="bat-best-wpm">0</span></div>
+      </div>
+      <div class="table-wrap" style="margin-top: 1rem;">
+        <table class="recent-table">
+          <thead>
+            <tr>
+              <th>Result</th>
+              <th>Opponent</th>
+              <th>Mode / Level</th>
+              <th>Your WPM</th>
+              <th>Accuracy</th>
+              <th>Date</th>
+            </tr>
+          </thead>
+          <tbody id="recent-battles-body">
+            <tr><td colspan="6" class="xp-subtext">No battles recorded yet.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
   <!-- Recent Tests -->
   <section class="progress-card">
     <h2>Recent Tests</h2>

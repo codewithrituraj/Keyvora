@@ -402,10 +402,53 @@ PAGES: dict[str, PageSEO] = {
         subtitle="Your WPM timeline, personal bests, keyboard heatmap, streak, and badges.",
         is_test_page=False,
     ),
+    "/typing-battle": PageSEO(
+        path="/typing-battle",
+        title="1v1 Typing Battle — Real-Time Private Typing Races | Keyvora",
+        description=(
+            "Challenge friends to a real-time 1v1 typing battle on Keyvora. Create a private "
+            "room code, race head-to-head with live WPM progress bars, and earn XP and badges."
+        ),
+        h1="1v1 Typing Battle",
+        subtitle="Challenge a friend in a private real-time typing race with live WPM progress.",
+        is_test_page=False,
+        faqs=(
+            FAQItem(
+                question="How does 1v1 Typing Battle work on Keyvora?",
+                answer=(
+                    "Create a private room, choose Beginner, Learner, Master, or Developer mode, "
+                    "and pick Race to Finish or Timed (30s or 60s). Share the 6-character code or "
+                    "invite link with a friend, ready up, and race after the 3-2-1 countdown."
+                ),
+            ),
+            FAQItem(
+                question="Do I need an account to play a 1v1 Typing Battle?",
+                answer=(
+                    "No. Guests can create and join rooms immediately with an editable display name. "
+                    "Signed-in users also save their battle history, win rate, XP, and battle badges."
+                ),
+            ),
+            FAQItem(
+                question="How is the winner decided?",
+                answer=(
+                    "The server is authoritative. In Race mode, the first player to complete the passage "
+                    "with at least 90% accuracy wins. In Timed mode, the highest WPM x accuracy score wins."
+                ),
+            ),
+        ),
+        guide_heading="Head-to-Head Real-Time Typing Races",
+        guide_paragraphs=(
+            "Keyvora 1v1 Typing Battle pairs two players in a private room over low-latency WebSockets. "
+            "Both players receive the exact same server-generated passage simultaneously when the countdown ends.",
+            "Track your opponent's live progress bar and WPM without visual distraction, rematch with fresh "
+            "text in one click, and unlock First Blood, Battle Ready, and Undefeated badges when signed in.",
+        ),
+    ),
 }
 
 INTERNAL_LINKS: tuple[tuple[str, str], ...] = (
     ("/typing-test", "Typing Test"),
+    ("/typing-battle", "1v1 Typing Battle"),
     ("/beginner-typing-test", "Beginner Test"),
     ("/learner-typing-test", "Learner Test"),
     ("/master-typing-test", "Master Test"),

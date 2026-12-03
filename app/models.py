@@ -379,3 +379,52 @@ class CertificateCreate(BaseModel):
     """Request to issue a verified certificate for an owned >=60s result."""
 
     result_id: int = Field(..., ge=1)
+
+
+class Battle(Base):
+    """Finished 1v1 typing battle record."""
+
+    __tablename__ = "battles"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    room_code: Mapped[str] = mapped_column(String(12), nullable=False, index=True)
+    mode: Mapped[str] = mapped_column(String(20), nullable=False)
+    level: Mapped[str] = mapped_column(String(20), nullable=False)
+    language: Mapped[str | None] = mapped_column(String(24), nullable=True)
+    duration_or_null: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        nullable=False,
+    )
+    finished_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        nullable=False,
+        index=True,
+    )
+    winner_user_id: Mapped[int | None] = mapped_column(
+        Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    status: Mapped[str] = mapped_column(String(20), nullable=False)
+
+
+class BattlePlayer(Base):
+    """Participant outcome in a finished 1v1 typing battle."""
+
+    __tablename__ = "battle_players"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    battle_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("battles.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    user_id: Mapped[int | None] = mapped_column(
+        Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    display_name: Mapped[str] = mapped_column(String(80), nullable=False)
+    wpm: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    accuracy: Mapped[float] = mapped_column(Float, nullable=False, default=100.0)
+    progress: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    finished: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    result: Mapped[str] = mapped_column(String(16), nullable=False)
+    xp_gained: Mapped[int] = mapped_column(Integer, nullable=False, default=0)

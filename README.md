@@ -16,6 +16,7 @@ Keyvora is a fast, distraction-free typing speed test inspired by Monkeytype. It
 - **Typing RPG (XP, Levels, Streaks & Badges)**: Earn XP based on WPM, accuracy, difficulty, and duration (with anti-farming guards), track your daily streak, and unlock 14 achievement badges (including **Certificate Master** and **Survivor**).
 - **Verified Typing Certificates (`/verify/{verification_id}`)**: Signed-in users can issue tamper-proof certificates for any saved `>= 60s` test, complete with an HMAC-signed verification ID, a public verification page, and a downloadable black + neon PNG with an embedded QR code.
 - **Survival Typing Mode**: Falling-words arcade mode across Beginner / Learner / Master difficulty with 5 lives, wave speed ramping, `x1`–`x5` combos, `Esc` pause/resume, high-score tracking, and guest-merge support.
+- **1v1 Typing Battle (`/battle`, `/typing-battle`)**: Real-time private room battles over FastAPI WebSockets supporting Race to Finish and Timed (30s/60s) modes across Beginner, Learner, Master, and Developer levels, with live opponent progress bars, 3-2-1 countdown, authoritative anti-cheat, 15s reconnect grace period, rematch voting, and battle XP/badges (**First Blood**, **Battle Ready**, **Undefeated**).
 - **My Progress Page (`/progress`)**: Daily/Weekly/Monthly WPM & accuracy timeline charts, GitHub-style 16-week activity calendar, personal bests, cumulative key heatmap, badges, and recent tests. Works for both guests (`localStorage`) and signed-in users (SQLite).
 - **Low-Friction Authentication**:
   - **Guest mode** (default): No login required; full features stored locally.
@@ -76,4 +77,21 @@ Open `http://localhost:8000` in your browser.
 ```bash
 docker build -t keyvora .
 docker run -p 8000:8000 --env-file .env keyvora
+```
+
+## 1v1 Typing Battle & Hosting Notes
+
+- **Single-Worker Requirement**: Active battle rooms (`RoomManager`) and WebSocket connections (`ConnectionManager`) are stored in server memory. Run Uvicorn/Gunicorn with a **single worker** (`--workers 1`) so both players in a room connect to the same process. Scaling horizontally across multiple workers requires adding Redis pub/sub for room state and WebSocket fan-out.
+- **WebSocket Proxy / Reverse Proxy**: Your host and reverse proxy must support WebSocket upgrades (`Upgrade` and `Connection` headers) and `wss://` when served over HTTPS. Example Nginx configuration:
+
+```nginx
+location /ws/ {
+    proxy_pass http://127.0.0.1:8000;
+    proxy_http_version 1.1;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection "upgrade";
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_read_timeout 86400;
+}
 ```

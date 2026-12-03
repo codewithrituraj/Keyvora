@@ -17,6 +17,7 @@ MIN_CHARS_FOR_XP = 20
 MAX_EFFECTIVE_WPM = 220.0
 MAX_XP_PER_TEST = 600
 SHORT_TEST_DAILY_XP_CAP = 150
+BATTLE_DAILY_XP_CAP = 300
 
 BADGE_CATALOG: tuple[dict[str, str], ...] = (
     {"id": "first_test", "name": "First Test", "desc": "Complete your first typing test"},
@@ -33,6 +34,9 @@ BADGE_CATALOG: tuple[dict[str, str], ...] = (
     {"id": "dev_debut", "name": "Developer Mode Debut", "desc": "Complete a Developer Mode test"},
     {"id": "cert_master", "name": "Certificate Master", "desc": "Earn your first verified typing certificate"},
     {"id": "survivor", "name": "Survivor", "desc": "Reach Wave 10 in Survival Mode"},
+    {"id": "first_blood", "name": "First Blood", "desc": "Win your first 1v1 typing battle"},
+    {"id": "battle_ready", "name": "Battle Ready", "desc": "Play 10 typing battles"},
+    {"id": "undefeated", "name": "Undefeated", "desc": "Win 5 typing battles in a row"},
 )
 
 
@@ -429,3 +433,169 @@ def record_survival_score(
     db.commit()
     db.refresh(record)
     return record, xp_gained, profile.xp, profile.level, profile.streak, new_badges
+
+
+def calculate_battle_xp(
+    result: str,
+    wpm: float,
+    accuracy: float,
+    elapsed_seconds: float,
+    disqualified: bool = False,
+) -> int:
+    """
+    Compute XP for a finished 1v1 typing battle.
+    Anti-farming: 0 XP for battles <10s, forfeits, or disqualified players.
+    """
+    if disqualified or result == "forfeit" or elapsed_seconds < 10.0 or wpm <= 0:
+        return 0
+    effective_wpm = min(float(wpm), MAX_EFFECTIVE_WPM)
+    acc_factor = max(0.3, min(1.0, float(accuracy) / 100.0))
+    base = effective_wpm * acc_factor * 0.65
+    if result == "win":
+        xp = round(base * 1.45) + 25
+    elif result == "draw":
+        xp = round(base * 1.15) + 12
+    else:
+        xp = round(base * 0.85) + 5
+    return max(10, min(180, xp))
+
+
+def record_finished_battle(
+    db: Session,
+    room_code: str,
+    mode: str,
+    level: str,
+    language: str | None,
+    duration_or_null: int | None,
+    created_at: datetime,
+    finished_at: datetime,
+    winner_user_id: int | None,
+    status: str,
+    elapsed_seconds: float,
+    players_data: list[dict],
+) -> dict[int, dict]:
+    """
+    Persist a finished Battle + BattlePlayers, and award XP, streaks, and
+    battle badges to logged-in participants. Returns per-user_id reward info.
+    """
+    from app.models import Battle, BattlePlayer
+
+    battle = Battle(
+        room_code=room_code,
+        mode=mode,
+        level=level,
+        language=language,
+        duration_or_null=duration_or_null,
+        created_at=created_at,
+        finished_at=finished_at,
+        winner_user_id=winner_user_id,
+        status=status,
+    )
+    db.add(battle)
+    db.flush()
+
+    today_start = datetime(
+        finished_at.year, finished_at.month, finished_at.day, tzinfo=timezone.utc
+    )
+    rewards_by_user: dict[int, dict] = {}
+
+    for pdata in players_data:
+        uid = pdata.get("user_id")
+        res_str = pdata["result"]
+        disq = bool(pdata.get("disqualified", False))
+        raw_xp = calculate_battle_xp(
+            result=res_str,
+            wpm=float(pdata["wpm"]),
+            accuracy=float(pdata["accuracy"]),
+            elapsed_seconds=elapsed_seconds,
+            disqualified=disq,
+        )
+
+        xp_gained = 0
+        if uid is not None and raw_xp > 0:
+            earned_today = (
+                db.query(BattlePlayer)
+                .join(Battle, BattlePlayer.battle_id == Battle.id)
+                .filter(
+                    BattlePlayer.user_id == uid,
+                    Battle.finished_at >= today_start,
+                )
+                .with_entities(BattlePlayer.xp_gained)
+                .all()
+            )
+            used_today = sum(int(row[0] or 0) for row in earned_today)
+            remaining_cap = max(0, BATTLE_DAILY_XP_CAP - used_today)
+            xp_gained = min(raw_xp, remaining_cap)
+
+        bp = BattlePlayer(
+            battle_id=battle.id,
+            user_id=uid,
+            display_name=pdata["display_name"][:80],
+            wpm=round(float(pdata["wpm"]), 2),
+            accuracy=round(float(pdata["accuracy"]), 2),
+            progress=round(float(pdata["progress"]), 2),
+            finished=bool(pdata.get("finished", False)),
+            result=res_str,
+            xp_gained=xp_gained,
+        )
+        db.add(bp)
+        db.flush()
+
+        if uid is not None:
+            profile = db.query(XPProfile).filter(XPProfile.user_id == uid).first()
+            if profile is None:
+                profile = XPProfile(
+                    user_id=uid, xp=0, level=1, streak=0, last_active_date=None
+                )
+                db.add(profile)
+                db.flush()
+
+            profile.xp += xp_gained
+            new_lvl, _, _ = level_from_xp(profile.xp)
+            profile.level = new_lvl
+
+            today_str = finished_at.date().isoformat()
+            new_streak, active_date = update_streak(
+                profile.streak, profile.last_active_date, today_str
+            )
+            profile.streak = new_streak
+            profile.last_active_date = active_date
+
+            existing_badges = {
+                b.badge_id
+                for b in db.query(UserBadge).filter(UserBadge.user_id == uid).all()
+            }
+            history_rows = (
+                db.query(BattlePlayer.result)
+                .join(Battle, BattlePlayer.battle_id == Battle.id)
+                .filter(BattlePlayer.user_id == uid)
+                .order_by(Battle.finished_at.desc(), Battle.id.desc())
+                .all()
+            )
+            total_battles = len(history_rows)
+            has_win = any(r[0] == "win" for r in history_rows)
+            win_streak_5 = len(history_rows) >= 5 and all(
+                r[0] == "win" for r in history_rows[:5]
+            )
+
+            new_badges: list[str] = []
+            if has_win and "first_blood" not in existing_badges:
+                db.add(UserBadge(user_id=uid, badge_id="first_blood"))
+                new_badges.append("first_blood")
+            if total_battles >= 10 and "battle_ready" not in existing_badges:
+                db.add(UserBadge(user_id=uid, badge_id="battle_ready"))
+                new_badges.append("battle_ready")
+            if win_streak_5 and "undefeated" not in existing_badges:
+                db.add(UserBadge(user_id=uid, badge_id="undefeated"))
+                new_badges.append("undefeated")
+
+            rewards_by_user[uid] = {
+                "xp_gained": xp_gained,
+                "xp_total": profile.xp,
+                "player_level": profile.level,
+                "streak": profile.streak,
+                "new_badges": new_badges,
+            }
+
+    db.commit()
+    return rewards_by_user

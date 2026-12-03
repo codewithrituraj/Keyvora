@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="hero-section">
+  <span class="hero-kicker">REAL-TIME MULTIPLAYER · PRIVATE ROOMS</span>
+  <h1 class="hero-title">{{ page.h1 }}</h1>
+  <p class="hero-subtitle">{{ page.subtitle }}</p>
+  <div class="hero-cta-row">
+    <a href="/battle" class="primary-btn">Create or Join Battle</a>
+    <a href="/" class="secondary-btn">Solo Typing Test</a>
+  </div>
+</section>
+
+<section class="seo-section" aria-label="1v1 Typing Battle Guide">
+  <article class="seo-article">
+    <h2>{{ page.guide_heading }}</h2>
+    {% for para in page.guide_paragraphs %}
+      <p>{{ para }}</p>
+    {% endfor %}
+
+    {% if page.faqs %}
+      <div class="faq-list">
+        <h3>Frequently Asked Questions</h3>
+        {% for faq in page.faqs %}
+          <details class="faq-item">
+            <summary>{{ faq.question }}</summary>
+            <p>{{ faq.answer }}</p>
+          </details>
+        {% endfor %}
+      </div>
+    {% endif %}
+  </article>
+</section>
+{% endblock %}
