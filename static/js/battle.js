@@ -243,9 +243,12 @@
     setConnStatus("connecting", "Connecting…");
     showAlert("", false);
 
+    var everOpened = false;
+
     ws = new WebSocket(buildWsUrl(currentRoomCode));
 
     ws.onopen = function () {
+      everOpened = true;
       reconnectAttempts = 0;
       setConnStatus("connected", "Connected");
     };
@@ -263,6 +266,14 @@
     ws.onclose = function () {
       if (intentionalClose) {
         setConnStatus("offline", "Offline");
+        return;
+      }
+      if (!everOpened && reconnectAttempts >= 2) {
+        setConnStatus("disconnected", "Disconnected");
+        showAlert(
+          "Could not establish a real-time WebSocket connection. If you are on serverless hosting (like Vercel), note that 1v1 Battle requires a persistent WebSocket server (--workers 1).",
+          true
+        );
         return;
       }
       if (currentRoomCode && reconnectAttempts < 5) {
