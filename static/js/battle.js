@@ -508,6 +508,7 @@
   function renderPassage(text) {
     wordsListEl.innerHTML = "";
     wordsListEl.style.transform = "translateY(0px)";
+    if (wordsTrackEl) wordsTrackEl.style.transform = "translateY(0px)";
     letterEls = [];
 
     var words = text.split(" ");
@@ -521,41 +522,36 @@
         wordSpan.appendChild(chSpan);
         letterEls.push(chSpan);
       }
-      wordsListEl.appendChild(wordSpan);
-
       if (wIdx < words.length - 1) {
         var spaceSpan = document.createElement("span");
         spaceSpan.className = "letter battle-space-char";
         spaceSpan.textContent = " ";
-        wordsListEl.appendChild(spaceSpan);
+        wordSpan.appendChild(spaceSpan);
         letterEls.push(spaceSpan);
       }
+      wordsListEl.appendChild(wordSpan);
     });
   }
 
   function updateCaret() {
     if (!caretEl || !wordsTrackEl) return;
-    var target = letterEls[cursor] || letterEls[letterEls.length - 1];
+    var atEnd = cursor >= letterEls.length;
+    var target = atEnd ? letterEls[letterEls.length - 1] : letterEls[cursor];
     if (!target) return;
 
-    var trackRect = wordsTrackEl.getBoundingClientRect();
-    var targetRect = target.getBoundingClientRect();
-    var left = targetRect.left - trackRect.left;
-    var top = targetRect.top - trackRect.top;
-    if (cursor >= letterEls.length) {
-      left += targetRect.width;
+    var inWord = target.parentElement && target.parentElement !== wordsListEl;
+    var left = inWord ? (target.parentElement.offsetLeft + target.offsetLeft) : target.offsetLeft;
+    var top = inWord ? (target.parentElement.offsetTop + target.offsetTop) : target.offsetTop;
+    if (atEnd) {
+      left += target.offsetWidth;
     }
 
-    caretEl.style.transform = "translate(" + Math.round(left) + "px, " + Math.round(top) + "px)";
+    caretEl.style.transform = "translate3d(" + left + "px, " + top + "px, 0)";
 
-    // Keep active line scrolled into view inside .words-viewport
-    var lineHeight = targetRect.height || 36;
-    if (top > lineHeight * 2.2) {
-      var shift = Math.floor(top / lineHeight - 1) * lineHeight;
-      wordsListEl.style.transform = "translateY(-" + shift + "px)";
-    } else {
-      wordsListEl.style.transform = "translateY(0px)";
-    }
+    // Keep active line centered in the 3-line viewport by shifting wordsTrack
+    var vpHeight = viewportEl ? viewportEl.clientHeight : 146;
+    var shift = Math.max(0, Math.round(top - vpHeight * 0.32));
+    wordsTrackEl.style.transform = "translateY(-" + shift + "px)";
   }
 
   function updateRaceBars(players) {
